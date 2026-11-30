@@ -1,4 +1,4 @@
-export const VERSION = 2;
+export const VERSION = 3;
 export const MAX_BOARD_SIZE = 30;
 
 export const DEFAULTS = {
@@ -52,9 +52,20 @@ for (let size = 2; size <= 5; size++) {
   shapes.push([...unique.values()]);
 }
 
-function randomPiece(settings, random) {
+function randomPiece(settings, random, tray) {
+  const occupied = new Set();
+  for (const piece of tray) {
+    if (!piece) continue;
+    for (const shape of orientations(piece.cells, settings)) occupied.add(shape.join(';'));
+  }
+
+  const available = settings.sizes.map((size) =>
+    shapes[size].filter((shape) => !occupied.has(shape.join(';'))))
+    .filter((options) => options.length > 0);
+  if (!available.length) return null;
+
   const pick = (items) => items[Math.floor(random() * items.length)];
-  return { cells: pick(shapes[pick(settings.sizes)]), color: 1 + Math.floor(random() * settings.colors) };
+  return { cells: pick(pick(available)), color: 1 + Math.floor(random() * settings.colors) };
 }
 
 export class Game {
@@ -68,7 +79,10 @@ export class Game {
   }
 
   deal() {
-    this.tray = Array.from({ length: this.settings.count }, () => randomPiece(this.settings, this.random));
+    this.tray = [];
+    for (let slot = 0; slot < this.settings.count; slot++) {
+      this.tray.push(randomPiece(this.settings, this.random, this.tray));
+    }
   }
 
   transform(slot, method) {
@@ -117,8 +131,9 @@ export class Game {
     }
     for (const { x, y } of cleared.values()) this.board[y][x] = 0;
     this.score += points;
-    this.tray[slot] = refill === 'immediate' ? randomPiece(this.settings, this.random) : null;
-    if (this.tray.every((item) => !item)) this.deal();
+    this.tray[slot] = null;
+    if (refill === 'immediate') this.tray[slot] = randomPiece(this.settings, this.random, this.tray);
+    else if (this.tray.every((item) => !item)) this.deal();
     return { points, cleared: [...cleared.values()] };
   }
 }
