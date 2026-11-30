@@ -1,6 +1,6 @@
 # IdleBlox – prosjektbeskrivelse og driftsgrunnlag
 
-Dokumentversjon: 6
+Dokumentversjon: 8
 
 Sist kontrollert mot lokal kode: 2026-11-30
 
@@ -41,6 +41,10 @@ IdleBlox er et avslappende brikkespill for én spiller. Spilleren spiller i eget
 - Alle fulle linjer tømmes samtidig. Poeng beregnes per linje, slik at en rute i et kryss gir poeng i både raden og kolonnen. Ruten tømmes én gang.
 - Eksempel med et brett på 8 × 6. En brikke på tre kvadrater som fyller en rad med flere farger og en ensfarget kolonne gir `3 + 8 × 10 + 6 × 50 = 383` poeng.
 
+## Seier
+
+Spilleren vinner når brettet blir helt tomt etter en gyldig plassering og tømming av fulle linjer. Runden avsluttes før valglisten fylles på. Endeskjermen viser "Gratulerer!", lokal dato og sluttpoengsum. Sluttpoengsummen registreres i den lokale toppscorelisten. **Spill igjen** starter en runde med samme innstillinger, tomt brett og 0 poeng.
+
 ## Når ingen brikker kan plasseres
 
 Etter eventuell påfylling sjekker spillet om noen av brikkene i valglisten har en gyldig plassering i en orientering som de aktive innstillingene tillater. Når ingen passer, får spilleren to valg.
@@ -56,7 +60,7 @@ Etter eventuell påfylling sjekker spillet om noen av brikkene i valglisten har 
 | Bretthøyde | 1 til 30 rader. Høyden stilles uavhengig av bredden. | 11 |
 | Brikkestørrelser | Avkryssing for én eller flere av størrelsene 1, 2, 3, 4 og 5 kvadrater. Minst én størrelse må være valgt. | 2, 3, 4 og 5 |
 | Antall brikkefarger | 1 til 5. | 3 |
-| Antall tilgjengelige brikker | 1 til 5 plasser i valglisten. Overflødige plasser står tomme når det finnes færre unike former. | 3 |
+| Antall tilgjengelige brikker | 1 til 10 plasser i valglisten. Fra 6 plasser vises listen på to rader. Overflødige plasser står tomme når det finnes færre unike former. | 3 |
 | Påfylling | Erstatt hver brikke med én gang, eller fyll hele listen når den er tom. | Erstatt hver brikke med én gang. |
 | Rotasjon | Ja eller nei. | Nei |
 | Speilvending | Ja eller nei. | Nei |
@@ -85,7 +89,7 @@ Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rut
 
 ## Implementert løsning
 
-IdleBlox v3 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter. Ved rotasjon og speilvending velges brikken først, deretter brukes den aktuelle knappen.
+IdleBlox v5 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter. Ved rotasjon og speilvending velges brikken først, deretter brukes den aktuelle knappen.
 
 Innstillingene og toppscorelisten lagres i `localStorage` i nettleseren. Endring av innstillingene starter en ny runde. En aktiv runde ligger i minnet. Service workeren mellomlagrer appfilene for frakoblet bruk etter første vellykkede innlasting.
 
