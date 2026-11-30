@@ -1,6 +1,6 @@
 # IdleBlox – prosjektbeskrivelse og driftsgrunnlag
 
-Dokumentversjon: 4
+Dokumentversjon: 5
 
 Sist kontrollert mot lokal kode: 2026-11-30
 
@@ -72,7 +72,8 @@ Hver oppføring vises som `Dato: Poengsum`. Datoen er avslutningsdatoen i enhete
 
 - Brett og brikker skal fungere i stående og liggende visning på Android-telefoner og -nettbrett. Brettets rader og kolonner er innstillinger, mens layouten tilpasses skjermen.
 - Hvert kvadrat i brikken har en tydelig 3D-effekt med lys, skygge og synlige kanter. Tomme ruter, plasserte kvadrater og brikken som holdes, skal være lette å skille fra hverandre.
-- Spilleren får haptisk tilbakemelding når en brikke plukkes opp, når den plasseres gyldig og når en eller flere linjer fjernes. Spillet fungerer også på enheter der nettleseren eller maskinvaren mangler støtte for vibrasjon. [Vibration API-spesifikasjonen](https://www.w3.org/TR/vibration/)
+- Ved touch-drag er fingeren plassert 22 CSS-piksler under brikken. Plasseringsforhåndsvisningen følger den forskjøvne brikken.
+- Spilleren får en kort vibrasjon når en brikke plukkes opp og når den slippes. Når en rad eller kolonne tømmes, etterfølges slippulsen av to lengre pulser. Nettleseren må støtte vibrasjon og ha registrert brukerinteraksjon. [Vibration API-spesifikasjonen](https://www.w3.org/TR/vibration/)
 - Når linjer tømmes, vises en kort fyrverkerieffekt ved rutene som ble tømt. Poengsummen og brettet skal være lette å lese når effekten er ferdig.
 
 ## PWA og appikon
@@ -83,7 +84,7 @@ Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rut
 
 ## Implementert løsning
 
-IdleBlox v1 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter. Ved rotasjon og speilvending velges brikken først, deretter brukes den aktuelle knappen.
+IdleBlox v2 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter. Ved rotasjon og speilvending velges brikken først, deretter brukes den aktuelle knappen.
 
 Innstillingene og toppscorelisten lagres i `localStorage` i nettleseren. Endring av innstillingene starter en ny runde. En aktiv runde ligger i minnet. Service workeren mellomlagrer appfilene for frakoblet bruk etter første vellykkede innlasting.
 

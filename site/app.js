@@ -14,6 +14,10 @@ const stuckDialog = byId('stuck-dialog');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const scoresKey = 'idleblox.scores';
 const settingsKey = 'idleblox.settings';
+const pickupPulse = 30;
+const dropPulse = 45;
+const clearPattern = [dropPulse, 45, 95, 45, 115];
+const touchGap = 22;
 
 function load(key, fallback) {
   try {
@@ -146,7 +150,7 @@ function preview(x, y, showCursor = false) {
 
 function select(slot) {
   selection = selection === slot ? null : slot;
-  if (selection !== null) vibrate(12);
+  if (selection !== null) vibrate(pickupPulse);
   clearPreview();
   updateSelection();
 }
@@ -211,6 +215,7 @@ function fireworks(cleared) {
 function place(x, y) {
   if (selection === null) return;
   const result = game.place(selection, x, y);
+  vibrate(result?.cleared.length ? clearPattern : dropPulse);
   if (!result) {
     status.textContent = 'Brikken passer ikke her.';
     return;
@@ -220,7 +225,6 @@ function place(x, y) {
   clearPreview();
   renderBoard();
   renderTray();
-  vibrate(result.cleared.length ? [25, 35, 40, 30, 35] : 25);
   fireworks(result.cleared);
   status.textContent = `Brikke plassert. ${formatScore(result.points)} poeng.`;
   if (result.cleared.length && !reducedMotion.matches) {
@@ -237,8 +241,9 @@ function followPointer(event) {
   const row = height / game.settings.height;
   const [columns, rows] = dimensions(game.tray[selection].cells);
   const x = event.clientX - columns * cell / 2;
-  const lift = event.pointerType === 'touch' ? Math.min(row * 1.2, 32) : 0;
-  const y = event.clientY - rows * row / 2 - lift;
+  const pieceHeight = rows * row;
+  const fingerOffset = event.pointerType === 'touch' ? pieceHeight + touchGap : pieceHeight / 2;
+  const y = event.clientY - fingerOffset;
   floating.style.setProperty('--unit', `${cell}px`);
   floating.style.transform = `translate(${x}px, ${y}px)`;
   drag.x = Math.round((x - left) / cell);
@@ -260,7 +265,7 @@ window.addEventListener('pointermove', (event) => {
     if (Math.hypot(event.clientX - drag.left, event.clientY - drag.top) < 6) return;
     drag.moving = true;
     selection = drag.slot;
-    vibrate(12);
+    vibrate(pickupPulse);
     updateSelection();
     drag.button.classList.add('dragging');
     floating.replaceChildren(pieceElement(game.tray[selection]));

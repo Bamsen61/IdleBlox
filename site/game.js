@@ -1,4 +1,4 @@
-export const VERSION = 1;
+export const VERSION = 2;
 export const MAX_BOARD_SIZE = 30;
 
 export const DEFAULTS = {
