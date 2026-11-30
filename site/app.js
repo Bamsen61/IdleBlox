@@ -1,4 +1,4 @@
-import { DEFAULTS, Game, MAX_BOARD_SIZE, VERSION, dimensions, formatScore, localDate } from './game.js';
+import { DEFAULTS, Game, MAX_BOARD_SIZE, MAX_TRAY_SIZE, VERSION, dimensions, formatScore, localDate } from './game.js';
 
 const byId = (id) => document.getElementById(id);
 const board = byId('board');
@@ -11,6 +11,7 @@ const settingsForm = byId('settings-form');
 const fields = settingsForm.elements;
 const sizes = [...settingsForm.querySelectorAll('[name="sizes"]')];
 const stuckDialog = byId('stuck-dialog');
+const finishedDialog = byId('finished-dialog');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const scoresKey = 'idleblox.scores';
 const settingsKey = 'idleblox.settings';
@@ -44,7 +45,7 @@ function validateSettings(saved) {
   return {
     width: bounded('width', MAX_BOARD_SIZE), height: bounded('height', MAX_BOARD_SIZE),
     sizes: allowedSizes.length ? allowedSizes : DEFAULTS.sizes,
-    colors: bounded('colors', 5), count: bounded('count', 5),
+    colors: bounded('colors', 5), count: bounded('count', MAX_TRAY_SIZE),
     refill: saved.refill === 'batch' ? 'batch' : 'immediate',
     rotate: saved.rotate === true, mirror: saved.mirror === true,
   };
@@ -87,7 +88,8 @@ function pieceElement(piece) {
 }
 
 function renderTray() {
-  tray.style.setProperty('--slots', game.settings.count);
+  const { count } = game.settings;
+  tray.style.setProperty('--tray-columns', count <= 5 ? count : Math.ceil(count / 2));
   tray.replaceChildren(...game.tray.map((piece, slot) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -170,6 +172,7 @@ function start(settings) {
   game = new Game(settings);
   selection = null;
   cursor = { x: 0, y: 0 };
+  status.textContent = '';
   byId('play-again').hidden = true;
   byId('instructions').hidden = false;
   frame.style.setProperty('--columns', settings.width);
@@ -224,8 +227,13 @@ function place(x, y) {
   selection = null;
   clearPreview();
   renderBoard();
-  renderTray();
   fireworks(result.cleared);
+  if (result.won) {
+    finishRound(true);
+    return;
+  }
+
+  renderTray();
   status.textContent = `Brikke plassert. ${formatScore(result.points)} poeng.`;
   if (result.cleared.length && !reducedMotion.matches) {
     clearTimeout(effectTimer);
@@ -380,6 +388,7 @@ for (const name of ['width', 'height']) {
   fields[name].min = 1;
   fields[name].max = MAX_BOARD_SIZE;
 }
+fields.count.max = MAX_TRAY_SIZE;
 settingsForm.addEventListener('change', (event) => {
   if (event.target.name === 'sizes') sizes[0].setCustomValidity('');
 });
@@ -411,25 +420,33 @@ byId('redeal').addEventListener('click', () => {
   checkMoves();
   if (stuckDialog.open) status.textContent = 'Ingen av de nye brikkene passer.';
 });
-byId('finish').addEventListener('click', () => {
-  if (game.finished) return;
+function finishRound(won) {
+  clearTimeout(effectTimer);
   game.finished = true;
   selection = null;
   clearPreview();
   renderTray();
   byId('play-again').hidden = false;
   byId('instructions').hidden = true;
-  scores.push({ date: localDate(), score: game.score });
+  const date = localDate();
+  scores.push({ date, score: game.score });
   scores.sort((a, b) => b.score - a.score);
   scores.splice(10);
   const stored = save(scoresKey, scores);
+  byId('finished-title').textContent = won ? 'Gratulerer!' : 'Runden er avsluttet';
+  const finalDate = byId('final-date');
+  finalDate.dateTime = finalDate.textContent = date;
   byId('final-score').textContent = formatScore(game.score);
   byId('score-storage').hidden = stored;
-  stuckDialog.close();
-  byId('finished-dialog').showModal();
+  if (stuckDialog.open) stuckDialog.close();
+  finishedDialog.showModal();
+}
+
+byId('finish').addEventListener('click', () => {
+  if (!game.finished) finishRound(false);
 });
 byId('restart').addEventListener('click', () => {
-  byId('finished-dialog').close();
+  finishedDialog.close();
   start(game.settings);
 });
 byId('play-again').addEventListener('click', () => start(game.settings));

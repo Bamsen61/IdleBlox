@@ -1,5 +1,6 @@
-export const VERSION = 3;
+export const VERSION = 5;
 export const MAX_BOARD_SIZE = 30;
+export const MAX_TRAY_SIZE = 10;
 
 export const DEFAULTS = {
   width: 11, height: 11, sizes: [2, 3, 4, 5], colors: 3, count: 3,
@@ -132,9 +133,11 @@ export class Game {
     for (const { x, y } of cleared.values()) this.board[y][x] = 0;
     this.score += points;
     this.tray[slot] = null;
-    if (refill === 'immediate') this.tray[slot] = randomPiece(this.settings, this.random, this.tray);
+    const won = this.board.every((row) => row.every((color) => color === 0));
+    if (won) this.finished = true;
+    else if (refill === 'immediate') this.tray[slot] = randomPiece(this.settings, this.random, this.tray);
     else if (this.tray.every((item) => !item)) this.deal();
-    return { points, cleared: [...cleared.values()] };
+    return { points, cleared: [...cleared.values()], won };
   }
 }
 

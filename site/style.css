@@ -106,7 +106,7 @@ button:disabled { cursor: default; opacity: .52; }
 .tray {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(var(--slots), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--tray-columns), minmax(0, 1fr));
   gap: clamp(.25rem, 1.5vw, .65rem);
   padding: .55rem;
   background: #131b2c;
@@ -129,7 +129,7 @@ button:disabled { cursor: default; opacity: .52; }
 .slot[aria-pressed="true"] { border-color: var(--accent); background: #24413f; }
 .slot.dragging .piece { opacity: .3; }
 .piece { display: grid; grid-template-columns: repeat(var(--piece-width), var(--unit)); grid-template-rows: repeat(var(--piece-height), var(--unit)); }
-.slot .piece { --unit: min(1rem, calc((min(100vw, 44rem) - 6rem) / var(--slots) / 5), 2.2svh); }
+.slot .piece { --unit: min(1rem, calc((min(100vw, 44rem) - 6rem) / var(--tray-columns) / 5), 2.2svh); }
 .block { border-radius: 15%; border: var(--tile-gap, 1px) solid #11182b; }
 .drag-piece { position: fixed; top: 0; left: 0; z-index: 2; pointer-events: none; filter: drop-shadow(0 5px 5px #0009); opacity: .9; }
 .transforms { justify-content: center; }

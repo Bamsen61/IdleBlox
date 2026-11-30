@@ -62,7 +62,7 @@
           </div>
         </fieldset>
         <label>Antall brikkefarger<input name="colors" type="number" min="1" max="5" required></label>
-        <label>Antall brikker<input name="count" type="number" min="1" max="5" required></label>
+        <label>Antall brikker<input name="count" type="number" min="1" required></label>
         <label class="wide">Påfylling
           <select name="refill">
             <option value="immediate">Erstatt én brikke om gangen</option>
@@ -98,11 +98,12 @@
 
   <dialog id="finished-dialog" aria-labelledby="finished-title">
     <h2 id="finished-title">Runden er avsluttet</h2>
+    <p class="dialog-note">Dato <time id="final-date"></time></p>
     <p class="dialog-note">Sluttpoengsum <strong id="final-score"></strong></p>
     <p id="score-storage" class="dialog-note" hidden>Nettleseren ga ikke tilgang til lokal lagring.</p>
     <div class="dialog-actions">
       <button type="button" data-close>Lukk</button>
-      <button type="button" id="restart" class="primary">Spill igjen</button>
+      <button type="button" id="restart" class="primary" autofocus>Spill igjen</button>
     </div>
   </dialog>
 
