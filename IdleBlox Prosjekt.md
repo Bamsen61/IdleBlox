@@ -1,0 +1,92 @@
+# IdleBlox – prosjektbeskrivelse og driftsgrunnlag
+
+Dokumentversjon: 3
+
+Sist kontrollert mot lokal kode: 2026-11-26
+
+## Instruksjoner Codex ChatGPT skal følge
+
+* Svar på norsk som standard. 
+* Hvis noe er uklart og påvirker endringen, spør før endringer gjøres.
+* Alle prosjektendringer skal gjøres direkte i filene under `D:\GIT\IdleBlox\`.
+* Ikke sync prosjektet mot GitHub. Dette gjør jeg selv i VSCode.
+* GitHub adressen er `https://github.com/Bamsen61/IdleBlox`
+* Oppgaver og fremtidige planer skal ikke ligge i `IdleBlox Prosjekt.md`. Der skal kun dokumentasjon ligge.
+* Oppgaver og fremtidige planer skal sendes til chat.
+* Ved hver endringsrunde i prosjektfilen økes dokumentversjonen med 1. Oppdater kontrolldatoen når dokumentet kontrolleres mot koden.
+* Ved applikasjonsendringer skal appversjonen økes med 1 og relevante versjonsreferanser i dokumentasjon og tester oppdateres. Appen skal ha et versjonsnummer i koden. Versjonen vises høyrejustert på toppen av forsiden.
+* Ikke list lange endringer i chat.
+* Når endringer er gjort skal `D:\GIT\IdleBlox\IdleBlox Prosjekt.md` oppdateres så den alltid er konsistent med koden.
+* Hvis noe må testes av brukeren, be om kun én test av gangen og vent på svar.
+* Når jeg bruker "Du", "Deg" eller lignende, refererer dette til Codex ChatGPT.
+
+## Spillopplevelse
+
+IdleBlox er et avslappende brikkespill for én spiller. Spilleren spiller i eget tempo på et rutenett som starter tomt. Fargerike brikker med tydelig dybde og et oversiktlig brett gir den visuelle retningen. IdleBlox har sitt eget visuelle uttrykk og bruker Block Blast! som visuell sjangerreferanse. [Block Blast! på Google Play](https://play.google.com/store/apps/details?id=com.block.juggle&hl=en)
+
+## Brikker og plassering
+
+- En brikke består av 1 til 5 like store kvadrater. For brikker med minst to kvadrater skal det finnes en sammenhengende vei mellom alle kvadratene via delte sider. Hjørnekontakt alene forbinder ikke kvadrater. Brikker på fem kvadrater er pentominoer.
+- Spillet genererer tilfeldige brikker med de valgte størrelsene og viser dem i en valgliste under brettet. Alle kvadratene i en brikke har samme farge, valgt blant de tilgjengelige brikkefargene. Ved starten av et spill fylles listen til valgt antall brikker.
+- Spilleren plukker opp en brikke fra listen og drar den til brettet. En gyldig plassering krever at alle kvadratene i brikken lander i ledige ruter innenfor brettet. Ved en ugyldig plassering går brikken tilbake til listen. Brettet og poengsummen endres først ved en gyldig plassering.
+- Spilleren kan rotere eller speilvende en brikke før plassering når den aktuelle innstillingen er aktivert. Rotasjon og speilvending kan aktiveres uavhengig av hverandre.
+- En gyldig plassering bruker opp brikken. Ved umiddelbar påfylling erstattes den med én ny tilfeldig brikke. Ved samlet påfylling fylles hele listen først når alle brikkene er brukt.
+
+## Linjer og poeng
+
+- En gyldig plassering gir 1 poeng per kvadrat i brikken, også når plasseringen fyller en linje.
+- En rad eller kolonne er full når alle rutene i den er opptatt. Alle fulle linjer og fargene deres vurderes på brettet etter plasseringen, før noen ruter tømmes.
+- En full linje med flere farger gir 10 poeng per rute. En full linje med én farge gir 50 poeng per rute.
+- Alle fulle linjer tømmes samtidig. Poeng beregnes per linje, slik at en rute i et kryss gir poeng i både raden og kolonnen. Ruten tømmes én gang.
+- Eksempel med et brett på 8 × 6. En brikke på tre kvadrater som fyller en rad med flere farger og en ensfarget kolonne gir `3 + 8 × 10 + 6 × 50 = 383` poeng.
+
+## Når ingen brikker kan plasseres
+
+Etter eventuell påfylling sjekker spillet om noen av brikkene i valglisten har en gyldig plassering i en orientering som de aktive innstillingene tillater. Når ingen passer, får spilleren to valg.
+
+- **Nye brikker** erstatter hele valglisten med nye tilfeldige brikker opp til valgt antall. Spilleren beholder brettet og poengsummen. Hvis ingen av de nye brikkene passer, vises valget igjen.
+- **Avslutt** avslutter runden og registrerer sluttpoengsummen i den lokale toppscorelisten.
+
+## Innstillinger
+
+| Innstilling | Valg | Standard |
+| --- | --- | --- |
+| Brettbredde | Antall kolonner. | 11 |
+| Bretthøyde | Antall rader. Høyden stilles uavhengig av bredden. | 11 |
+| Brikkestørrelser | Avkryssing for én eller flere av størrelsene 1, 2, 3, 4 og 5 kvadrater. Minst én størrelse må være valgt. | 2, 3, 4 og 5 |
+| Antall brikkefarger | 1 til 5. | 3 |
+| Antall tilgjengelige brikker | 1 til 5 i en full valgliste. | 3 |
+| Påfylling | Erstatt hver brikke med én gang, eller fyll hele listen når den er tom. | Erstatt hver brikke med én gang. |
+| Rotasjon | Ja eller nei. | Nei |
+| Speilvending | Ja eller nei. | Nei |
+
+## Lokal toppscore
+
+Toppscorelisten lagres på hver enhet, beholdes når appen lukkes og oppdateres når en runde avsluttes. Den sorteres med høyeste poengsum først og holdes lokal uten synkronisering mellom enheter.
+
+Toppscorelisten inneholder de 10 høyeste scorene
+
+Hver oppføring vises som `Dato: Poengsum`. Datoen er avslutningsdatoen i enhetens lokale tid, på formatet `yyyy-mm-dd`. Poengsummen vises som et heltall med punktum som tusenskilletegn. Eksempel på en oppføring er `2026-11-26: 12.345`.
+
+## Visuell utforming og tilbakemelding
+
+- Brett og brikker skal fungere i stående og liggende visning på Android-telefoner og -nettbrett. Brettets rader og kolonner er innstillinger, mens layouten tilpasses skjermen.
+- Hvert kvadrat i brikken har en tydelig 3D-effekt med lys, skygge og synlige kanter. Tomme ruter, plasserte kvadrater og brikken som holdes, skal være lette å skille fra hverandre.
+- Spilleren får haptisk tilbakemelding når en brikke plukkes opp, når den plasseres gyldig og når en eller flere linjer fjernes. Spillet fungerer også på enheter der nettleseren eller maskinvaren mangler støtte for vibrasjon. [Vibration API-spesifikasjonen](https://www.w3.org/TR/vibration/)
+- Når linjer tømmes, vises en kort fyrverkerieffekt ved rutene som ble tømt. Poengsummen og brettet skal være lette å lese når effekten er ferdig.
+
+## PWA og appikon
+
+IdleBlox er en Progressive Web App som kan installeres fra en støttet nettleser på Android-telefoner og -nettbrett og startes fra appikonet. PWA-en leveres over HTTPS med et web app manifest som angir navn, startadresse, `standalone` som visningsmodus og appikoner på 192 × 192 og 512 × 512 piksler. [Installasjonskriterier for Chrome](https://web.dev/articles/install-criteria)
+
+Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rutenettet bruker flere tydelig forskjellige farger. Rutene har en enkel 3D-effekt med lys og skygge som er synlig også i liten størrelse. Appikonets rutenett er uavhengig av brettstørrelsen i spillet.
+
+## Implementert løsning
+
+Det lokale repositoryet inneholder prosjektbeskrivelsen og en README. Spillkode, PWA-filer, appikon og publiseringsworkflow finnes foreløpig ikke i den lokale prosjektmappen.
+
+## Publisering
+
+IdleBlox publiseres som en statisk PWA fra GitHub-repositoryet `Bamsen61/IdleBlox` via GitHub Pages. Forventet adresse er `https://bamsen61.github.io/IdleBlox/`. Appens startadresse, ikoner og øvrige ressurser skal fungere under `/IdleBlox/`. [IdleBlox på GitHub](https://github.com/Bamsen61/IdleBlox)
+
+Publiseringskilden i GitHub Pages skal være "GitHub Actions". Publiseringsworkflowen kan startes ved push til `main` med endringer i `site/` eller workflowfilen, og manuelt med `workflow_dispatch`. Publiseringsartefaktet består kun av `site/`. Workflowen bruker GitHubs innebygde token, Pages-rettigheter og environment `github-pages`.
