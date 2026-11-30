@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#131827">
+  <meta name="description" content="Et avslappende brikkespill i ditt eget tempo.">
+  <title>IdleBlox</title>
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main class="game">
+    <header class="masthead">
+      <div class="brand">
+        <img src="./icons/icon-192.png" width="46" height="46" alt="">
+        <h1>IdleBlox</h1>
+      </div>
+      <small id="version" class="version"></small>
+    </header>
+
+    <section class="play" aria-label="Spill">
+      <div class="hud">
+        <div class="score"><span>Poeng</span><output id="score" aria-live="polite">0</output></div>
+        <div class="hud-actions">
+          <button type="button" data-dialog="scores-dialog">Toppscore</button>
+          <button type="button" data-dialog="settings-dialog">Innstillinger</button>
+        </div>
+      </div>
+      <div class="board-frame">
+        <div id="board" class="board" tabindex="0" role="group" aria-label="Spillbrett" aria-describedby="instructions"></div>
+        <div id="effects" class="effects" aria-hidden="true"></div>
+      </div>
+      <div id="tray" class="tray" aria-label="Tilgjengelige brikker"></div>
+      <div id="transforms" class="transforms" hidden>
+        <button type="button" id="rotate">Roter</button>
+        <button type="button" id="mirror">Speilvend</button>
+      </div>
+      <button type="button" id="play-again" class="primary" hidden>Spill igjen</button>
+      <p id="instructions" class="instructions">Dra en brikke til brettet, eller velg en brikke og trykk på en rute.</p>
+      <p id="status" class="sr-only" role="status"></p>
+    </section>
+  </main>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <h2 id="settings-title">Innstillinger</h2>
+      <div class="fields">
+        <label>Brettbredde<input name="width" type="number" required></label>
+        <label>Bretthøyde<input name="height" type="number" required></label>
+        <fieldset class="wide">
+          <legend>Kvadrater per brikke</legend>
+          <div class="choices">
+            <label><input type="checkbox" name="sizes" value="1"> 1</label>
+            <label><input type="checkbox" name="sizes" value="2"> 2</label>
+            <label><input type="checkbox" name="sizes" value="3"> 3</label>
+            <label><input type="checkbox" name="sizes" value="4"> 4</label>
+            <label><input type="checkbox" name="sizes" value="5"> 5</label>
+          </div>
+        </fieldset>
+        <label>Antall brikkefarger<input name="colors" type="number" min="1" max="5" required></label>
+        <label>Antall brikker<input name="count" type="number" min="1" max="5" required></label>
+        <label class="wide">Påfylling
+          <select name="refill">
+            <option value="immediate">Erstatt én brikke om gangen</option>
+            <option value="batch">Fyll når listen er tom</option>
+          </select>
+        </label>
+        <label class="check"><input name="rotate" type="checkbox"> Tillat rotasjon</label>
+        <label class="check"><input name="mirror" type="checkbox"> Tillat speilvending</label>
+      </div>
+      <p class="dialog-note">En ny runde starter med tomt brett og 0 poeng.</p>
+      <div class="dialog-actions">
+        <button type="button" data-close>Avbryt</button>
+        <button type="submit" class="primary">Start ny runde</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="scores-dialog" aria-labelledby="scores-title">
+    <h2 id="scores-title">Lokal toppscore</h2>
+    <p id="empty-scores" class="dialog-note">Ingen avsluttede runder ennå.</p>
+    <ol id="scores" class="scores"></ol>
+    <div class="dialog-actions"><button type="button" data-close>Lukk</button></div>
+  </dialog>
+
+  <dialog id="stuck-dialog" aria-labelledby="stuck-title">
+    <h2 id="stuck-title">Ingen brikker passer</h2>
+    <p class="dialog-note">Trekk nye brikker og behold brettet og poengene, eller avslutt og lagre poengsummen.</p>
+    <div class="dialog-actions">
+      <button type="button" id="finish">Avslutt</button>
+      <button type="button" id="redeal" class="primary">Nye brikker</button>
+    </div>
+  </dialog>
+
+  <dialog id="finished-dialog" aria-labelledby="finished-title">
+    <h2 id="finished-title">Runden er avsluttet</h2>
+    <p class="dialog-note">Sluttpoengsum <strong id="final-score"></strong></p>
+    <p id="score-storage" class="dialog-note" hidden>Nettleseren ga ikke tilgang til lokal lagring.</p>
+    <div class="dialog-actions">
+      <button type="button" data-close>Lukk</button>
+      <button type="button" id="restart" class="primary">Spill igjen</button>
+    </div>
+  </dialog>
+
+  <div id="drag-piece" class="drag-piece" aria-hidden="true" hidden></div>
+</body>
+</html>

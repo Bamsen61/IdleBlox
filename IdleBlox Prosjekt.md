@@ -1,8 +1,8 @@
 # IdleBlox – prosjektbeskrivelse og driftsgrunnlag
 
-Dokumentversjon: 3
+Dokumentversjon: 4
 
-Sist kontrollert mot lokal kode: 2026-11-26
+Sist kontrollert mot lokal kode: 2026-11-30
 
 ## Instruksjoner Codex ChatGPT skal følge
 
@@ -51,8 +51,8 @@ Etter eventuell påfylling sjekker spillet om noen av brikkene i valglisten har 
 
 | Innstilling | Valg | Standard |
 | --- | --- | --- |
-| Brettbredde | Antall kolonner. | 11 |
-| Bretthøyde | Antall rader. Høyden stilles uavhengig av bredden. | 11 |
+| Brettbredde | 1 til 30 kolonner. | 11 |
+| Bretthøyde | 1 til 30 rader. Høyden stilles uavhengig av bredden. | 11 |
 | Brikkestørrelser | Avkryssing for én eller flere av størrelsene 1, 2, 3, 4 og 5 kvadrater. Minst én størrelse må være valgt. | 2, 3, 4 og 5 |
 | Antall brikkefarger | 1 til 5. | 3 |
 | Antall tilgjengelige brikker | 1 til 5 i en full valgliste. | 3 |
@@ -83,10 +83,12 @@ Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rut
 
 ## Implementert løsning
 
-Det lokale repositoryet inneholder prosjektbeskrivelsen og en README. Spillkode, PWA-filer, appikon og publiseringsworkflow finnes foreløpig ikke i den lokale prosjektmappen.
+IdleBlox v1 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter. Ved rotasjon og speilvending velges brikken først, deretter brukes den aktuelle knappen.
+
+Innstillingene og toppscorelisten lagres i `localStorage` i nettleseren. Endring av innstillingene starter en ny runde. En aktiv runde ligger i minnet. Service workeren mellomlagrer appfilene for frakoblet bruk etter første vellykkede innlasting.
 
 ## Publisering
 
 IdleBlox publiseres som en statisk PWA fra GitHub-repositoryet `Bamsen61/IdleBlox` via GitHub Pages. Forventet adresse er `https://bamsen61.github.io/IdleBlox/`. Appens startadresse, ikoner og øvrige ressurser skal fungere under `/IdleBlox/`. [IdleBlox på GitHub](https://github.com/Bamsen61/IdleBlox)
 
-Publiseringskilden i GitHub Pages skal være "GitHub Actions". Publiseringsworkflowen kan startes ved push til `main` med endringer i `site/` eller workflowfilen, og manuelt med `workflow_dispatch`. Publiseringsartefaktet består kun av `site/`. Workflowen bruker GitHubs innebygde token, Pages-rettigheter og environment `github-pages`.
+Publiseringskilden i GitHub Pages er satt til "GitHub Actions". Publiseringsworkflowen i `.github/workflows/pages.yml` starter ved push til `main` med endringer i `site/` eller workflowfilen, og kan startes manuelt med `workflow_dispatch`. Publiseringsartefaktet består kun av `site/`. Workflowen bruker GitHubs innebygde token, Pages-rettigheter og environment `github-pages`.

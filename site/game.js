@@ -1,0 +1,133 @@
+export const VERSION = 1;
+export const MAX_BOARD_SIZE = 30;
+
+export const DEFAULTS = {
+  width: 11, height: 11, sizes: [2, 3, 4, 5], colors: 3, count: 3,
+  refill: 'immediate', rotate: false, mirror: false,
+};
+
+function normalize(cells) {
+  const left = Math.min(...cells.map(([x]) => x));
+  const top = Math.min(...cells.map(([, y]) => y));
+  return cells.map(([x, y]) => [x - left, y - top])
+    .sort(([a, b], [c, d]) => b - d || a - c);
+}
+
+function rotate(cells) {
+  return normalize(cells.map(([x, y]) => [-y, x]));
+}
+
+function mirror(cells) {
+  return normalize(cells.map(([x, y]) => [-x, y]));
+}
+
+export function dimensions(cells) {
+  return [Math.max(...cells.map(([x]) => x)) + 1, Math.max(...cells.map(([, y]) => y)) + 1];
+}
+
+export function orientations(cells, settings) {
+  const unique = new Map();
+  for (let shape of settings.mirror ? [cells, mirror(cells)] : [cells]) {
+    for (let turn = 0; turn < (settings.rotate ? 4 : 1); turn++) {
+      unique.set(shape.join(';'), shape);
+      if (settings.rotate) shape = rotate(shape);
+    }
+  }
+  return [...unique.values()];
+}
+
+const shapes = [[], [[[0, 0]]]];
+for (let size = 2; size <= 5; size++) {
+  const unique = new Map();
+  for (const shape of shapes[size - 1]) {
+    for (const [x, y] of shape) {
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const next = [x + dx, y + dy];
+        if (shape.some(([a, b]) => a === next[0] && b === next[1])) continue;
+        const grown = normalize([...shape, next]);
+        unique.set(grown.join(';'), grown);
+      }
+    }
+  }
+  shapes.push([...unique.values()]);
+}
+
+function randomPiece(settings, random) {
+  const pick = (items) => items[Math.floor(random() * items.length)];
+  return { cells: pick(shapes[pick(settings.sizes)]), color: 1 + Math.floor(random() * settings.colors) };
+}
+
+export class Game {
+  constructor(settings = DEFAULTS, random = Math.random) {
+    this.settings = settings;
+    this.random = random;
+    this.board = Array.from({ length: settings.height }, () => Array(settings.width).fill(0));
+    this.score = 0;
+    this.finished = false;
+    this.deal();
+  }
+
+  deal() {
+    this.tray = Array.from({ length: this.settings.count }, () => randomPiece(this.settings, this.random));
+  }
+
+  transform(slot, method) {
+    const piece = this.tray[slot];
+    if (this.finished || !piece || !this.settings[method]) return;
+    piece.cells = method === 'rotate' ? rotate(piece.cells) : mirror(piece.cells);
+  }
+
+  fits(cells, x, y) {
+    return cells.every(([dx, dy]) => this.board[y + dy]?.[x + dx] === 0);
+  }
+
+  hasMove() {
+    const { width, height } = this.settings;
+    return this.tray.some((piece) => piece && orientations(piece.cells, this.settings).some((cells) => {
+      const [w, h] = dimensions(cells);
+      for (let y = 0; y <= height - h; y++) {
+        for (let x = 0; x <= width - w; x++) {
+          if (this.fits(cells, x, y)) return true;
+        }
+      }
+      return false;
+    }));
+  }
+
+  place(slot, x, y) {
+    const piece = this.tray[slot];
+    if (this.finished || !piece || !this.fits(piece.cells, x, y)) return null;
+
+    for (const [dx, dy] of piece.cells) this.board[y + dy][x + dx] = piece.color;
+    const cleared = new Map();
+    let points = piece.cells.length;
+    const scoreLine = (line) => {
+      const colors = line.map(([x, y]) => this.board[y][x]);
+      if (colors.includes(0)) return;
+      points += line.length * (colors.every((color) => color === colors[0]) ? 50 : 10);
+      line.forEach(([x, y], index) => cleared.set(`${x},${y}`, { x, y, color: colors[index] }));
+    };
+
+    const { width, height, refill } = this.settings;
+    for (let row = 0; row < height; row++) {
+      scoreLine(Array.from({ length: width }, (_, column) => [column, row]));
+    }
+    for (let column = 0; column < width; column++) {
+      scoreLine(Array.from({ length: height }, (_, row) => [column, row]));
+    }
+    for (const { x, y } of cleared.values()) this.board[y][x] = 0;
+    this.score += points;
+    this.tray[slot] = refill === 'immediate' ? randomPiece(this.settings, this.random) : null;
+    if (this.tray.every((item) => !item)) this.deal();
+    return { points, cleared: [...cleared.values()] };
+  }
+}
+
+export function localDate(date = new Date()) {
+  const pad = (number) => String(number).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function formatScore(score) {
+  return String(score).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}

@@ -1,0 +1,439 @@
+import { DEFAULTS, Game, MAX_BOARD_SIZE, VERSION, dimensions, formatScore, localDate } from './game.js';
+
+const byId = (id) => document.getElementById(id);
+const board = byId('board');
+const frame = board.parentElement;
+const tray = byId('tray');
+const effects = byId('effects');
+const status = byId('status');
+const floating = byId('drag-piece');
+const settingsForm = byId('settings-form');
+const fields = settingsForm.elements;
+const sizes = [...settingsForm.querySelectorAll('[name="sizes"]')];
+const stuckDialog = byId('stuck-dialog');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const scoresKey = 'idleblox.scores';
+const settingsKey = 'idleblox.settings';
+
+function load(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function validateSettings(saved) {
+  const bounded = (key, limit) => Number.isInteger(saved[key]) && saved[key] >= 1 && saved[key] <= limit
+    ? saved[key] : DEFAULTS[key];
+  const allowedSizes = Array.isArray(saved.sizes) ? [...new Set(saved.sizes.filter((size) =>
+    Number.isInteger(size) && size >= 1 && size <= 5))] : [];
+  return {
+    width: bounded('width', MAX_BOARD_SIZE), height: bounded('height', MAX_BOARD_SIZE),
+    sizes: allowedSizes.length ? allowedSizes : DEFAULTS.sizes,
+    colors: bounded('colors', 5), count: bounded('count', 5),
+    refill: saved.refill === 'batch' ? 'batch' : 'immediate',
+    rotate: saved.rotate === true, mirror: saved.mirror === true,
+  };
+}
+
+const savedScores = load(scoresKey, []);
+const scores = Array.isArray(savedScores) ? savedScores.filter((entry) => entry &&
+  /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && Number.isSafeInteger(entry.score) && entry.score >= 0)
+  .sort((a, b) => b.score - a.score).slice(0, 10) : [];
+
+let game;
+let selection = null;
+let drag = null;
+let tiles = [];
+let highlighted = [];
+let cursor = null;
+let keyboardBoard = false;
+let effectTimer;
+
+function vibrate(pattern) {
+  navigator.vibrate?.(pattern);
+}
+
+function pieceElement(piece) {
+  const element = document.createElement('span');
+  const [width, height] = dimensions(piece.cells);
+  element.className = 'piece';
+  element.style.setProperty('--piece-width', width);
+  element.style.setProperty('--piece-height', height);
+  for (const [x, y] of piece.cells) {
+    const block = document.createElement('span');
+    block.className = 'block';
+    block.dataset.color = piece.color;
+    block.style.gridColumn = x + 1;
+    block.style.gridRow = y + 1;
+    element.append(block);
+  }
+  element.setAttribute('aria-hidden', 'true');
+  return element;
+}
+
+function renderTray() {
+  tray.style.setProperty('--slots', game.settings.count);
+  tray.replaceChildren(...game.tray.map((piece, slot) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'slot';
+    button.dataset.slot = slot;
+    button.disabled = !piece || game.finished;
+    button.setAttribute('aria-label', piece ? `Brikke ${slot + 1}, ${piece.cells.length} kvadrat` : `Tom plass ${slot + 1}`);
+    if (piece) button.append(pieceElement(piece));
+    return button;
+  }));
+  updateSelection();
+}
+
+function updateSelection() {
+  for (const button of tray.children) {
+    button.setAttribute('aria-pressed', Number(button.dataset.slot) === selection);
+  }
+  const rotate = byId('rotate');
+  const mirror = byId('mirror');
+  rotate.hidden = !game.settings.rotate;
+  mirror.hidden = !game.settings.mirror;
+  byId('transforms').hidden = rotate.hidden && mirror.hidden;
+  rotate.disabled = mirror.disabled = selection === null;
+}
+
+function renderBoard() {
+  tiles.forEach((row, y) => row.forEach((tile, x) => {
+    const color = game.board[y][x];
+    if (color) tile.dataset.color = color;
+    else delete tile.dataset.color;
+  }));
+  byId('score').value = formatScore(game.score);
+}
+
+function clearPreview() {
+  for (const tile of highlighted) {
+    delete tile.dataset.preview;
+    delete tile.dataset.cursor;
+  }
+  highlighted = [];
+}
+
+function preview(x, y, showCursor = false) {
+  clearPreview();
+  const piece = game.tray[selection];
+  if (piece) {
+    const valid = game.fits(piece.cells, x, y);
+    for (const [dx, dy] of piece.cells) {
+      const tile = tiles[y + dy]?.[x + dx];
+      if (!tile) continue;
+      tile.dataset.preview = valid ? 'valid' : 'invalid';
+      highlighted.push(tile);
+    }
+  } else if (showCursor && tiles[y]?.[x]) {
+    const tile = tiles[y][x];
+    tile.dataset.cursor = '';
+    highlighted.push(tile);
+  }
+}
+
+function select(slot) {
+  selection = selection === slot ? null : slot;
+  if (selection !== null) vibrate(12);
+  clearPreview();
+  updateSelection();
+}
+
+function checkMoves() {
+  if (game.hasMove()) {
+    if (stuckDialog.open) stuckDialog.close();
+  } else if (!stuckDialog.open) {
+    stuckDialog.showModal();
+  }
+}
+
+function start(settings) {
+  clearTimeout(effectTimer);
+  effects.replaceChildren();
+  clearPreview();
+  game = new Game(settings);
+  selection = null;
+  cursor = { x: 0, y: 0 };
+  byId('play-again').hidden = true;
+  byId('instructions').hidden = false;
+  frame.style.setProperty('--columns', settings.width);
+  frame.style.setProperty('--rows', settings.height);
+  board.setAttribute('aria-label', `Spillbrett, ${settings.width} kolonner og ${settings.height} rader`);
+  tiles = game.board.map((row, y) => row.map((_, x) => {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.dataset.x = x;
+    tile.dataset.y = y;
+    tile.setAttribute('aria-hidden', 'true');
+    return tile;
+  }));
+  board.replaceChildren(...tiles.flat());
+  renderBoard();
+  renderTray();
+  checkMoves();
+}
+
+function fireworks(cleared) {
+  if (reducedMotion.matches) return;
+  const animate = cleared.map(({ x, y, color }) => {
+    const burst = document.createElement('div');
+    burst.className = 'burst';
+    burst.dataset.color = color;
+    burst.style.gridColumn = x + 1;
+    burst.style.gridRow = y + 1;
+    for (let index = 0; index < 5; index++) {
+      const angle = (index + Math.random()) * Math.PI * 2 / 5;
+      const distance = 14 + Math.random() * 15;
+      const spark = document.createElement('span');
+      spark.className = 'spark';
+      spark.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
+      spark.style.setProperty('--dy', `${Math.sin(angle) * distance}px`);
+      burst.append(spark);
+    }
+    return burst;
+  });
+  effects.append(...animate);
+  setTimeout(() => animate.forEach((burst) => burst.remove()), 450);
+}
+
+function place(x, y) {
+  if (selection === null) return;
+  const result = game.place(selection, x, y);
+  if (!result) {
+    status.textContent = 'Brikken passer ikke her.';
+    return;
+  }
+
+  selection = null;
+  clearPreview();
+  renderBoard();
+  renderTray();
+  vibrate(result.cleared.length ? [25, 35, 40, 30, 35] : 25);
+  fireworks(result.cleared);
+  status.textContent = `Brikke plassert. ${formatScore(result.points)} poeng.`;
+  if (result.cleared.length && !reducedMotion.matches) {
+    clearTimeout(effectTimer);
+    effectTimer = setTimeout(checkMoves, 440);
+  } else {
+    checkMoves();
+  }
+}
+
+function followPointer(event) {
+  const { width, height, left, top } = board.getBoundingClientRect();
+  const cell = width / game.settings.width;
+  const row = height / game.settings.height;
+  const [columns, rows] = dimensions(game.tray[selection].cells);
+  const x = event.clientX - columns * cell / 2;
+  const lift = event.pointerType === 'touch' ? Math.min(row * 1.2, 32) : 0;
+  const y = event.clientY - rows * row / 2 - lift;
+  floating.style.setProperty('--unit', `${cell}px`);
+  floating.style.transform = `translate(${x}px, ${y}px)`;
+  drag.x = Math.round((x - left) / cell);
+  drag.y = Math.round((y - top) / row);
+  preview(drag.x, drag.y);
+}
+
+tray.addEventListener('pointerdown', (event) => {
+  const button = event.target.closest('.slot');
+  if (!button || button.disabled || event.button !== 0 || drag) return;
+  const slot = Number(button.dataset.slot);
+  drag = { button, slot, pointerId: event.pointerId, left: event.clientX, top: event.clientY, moving: false };
+  button.setPointerCapture(event.pointerId);
+});
+
+window.addEventListener('pointermove', (event) => {
+  if (drag?.pointerId !== event.pointerId) return;
+  if (!drag.moving) {
+    if (Math.hypot(event.clientX - drag.left, event.clientY - drag.top) < 6) return;
+    drag.moving = true;
+    selection = drag.slot;
+    vibrate(12);
+    updateSelection();
+    drag.button.classList.add('dragging');
+    floating.replaceChildren(pieceElement(game.tray[selection]));
+    floating.hidden = false;
+  }
+  followPointer(event);
+});
+
+function finishPointer(event) {
+  if (drag?.pointerId !== event.pointerId) return;
+  const released = event.type === 'pointerup';
+  if (released && drag.moving) followPointer(event);
+  const { moving, slot, x, y, button } = drag;
+  drag = null;
+  button.classList.remove('dragging');
+  floating.hidden = true;
+  clearPreview();
+  if (moving) {
+    if (released) place(x, y);
+    selection = null;
+    updateSelection();
+  } else if (released) {
+    select(slot);
+  }
+}
+
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  window.addEventListener(type, finishPointer);
+}
+
+tray.addEventListener('click', (event) => {
+  const button = event.target.closest('.slot');
+  if (!button || button.disabled || event.detail !== 0) return;
+  select(Number(button.dataset.slot));
+  if (selection !== null) {
+    keyboardBoard = true;
+    board.focus();
+  }
+});
+
+board.addEventListener('click', (event) => {
+  const tile = event.target.closest('.tile');
+  if (tile && !drag) place(Number(tile.dataset.x), Number(tile.dataset.y));
+});
+
+board.addEventListener('focus', () => {
+  if (keyboardBoard) preview(cursor.x, cursor.y, true);
+});
+board.addEventListener('blur', () => {
+  keyboardBoard = false;
+  if (!drag) clearPreview();
+});
+board.addEventListener('keydown', (event) => {
+  if (drag) return;
+  const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (Object.hasOwn(offsets, event.key)) {
+    const [dx, dy] = offsets[event.key];
+    cursor.x = Math.max(0, Math.min(game.settings.width - 1, cursor.x + dx));
+    cursor.y = Math.max(0, Math.min(game.settings.height - 1, cursor.y + dy));
+    keyboardBoard = true;
+    status.textContent = `Rad ${cursor.y + 1}, kolonne ${cursor.x + 1}.`;
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    place(cursor.x, cursor.y);
+  } else if (event.key === 'Escape') {
+    selection = null;
+    updateSelection();
+  } else {
+    return;
+  }
+  event.preventDefault();
+  preview(cursor.x, cursor.y, true);
+});
+
+for (const method of ['rotate', 'mirror']) {
+  byId(method).addEventListener('click', () => {
+    if (drag || selection === null) return;
+    game.transform(selection, method);
+    tray.children[selection].replaceChildren(pieceElement(game.tray[selection]));
+  });
+}
+
+function fillSettings() {
+  const settings = game.settings;
+  for (const name of ['width', 'height', 'colors', 'count', 'refill']) fields[name].value = settings[name];
+  for (const option of sizes) option.checked = settings.sizes.includes(Number(option.value));
+  sizes[0].setCustomValidity('');
+  fields.rotate.checked = settings.rotate;
+  fields.mirror.checked = settings.mirror;
+}
+
+function renderScores() {
+  byId('empty-scores').hidden = scores.length > 0;
+  byId('scores').replaceChildren(...scores.map(({ date, score }) => {
+    const entry = document.createElement('li');
+    entry.textContent = `${date}: ${formatScore(score)}`;
+    return entry;
+  }));
+}
+
+for (const button of document.querySelectorAll('[data-dialog]')) {
+  button.addEventListener('click', () => {
+    if (drag) return;
+    if (button.dataset.dialog === 'settings-dialog') fillSettings();
+    else renderScores();
+    byId(button.dataset.dialog).showModal();
+  });
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+  button.addEventListener('click', () => button.closest('dialog').close());
+}
+for (const name of ['width', 'height']) {
+  fields[name].min = 1;
+  fields[name].max = MAX_BOARD_SIZE;
+}
+settingsForm.addEventListener('change', (event) => {
+  if (event.target.name === 'sizes') sizes[0].setCustomValidity('');
+});
+settingsForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const form = new FormData(settingsForm);
+  const chosenSizes = form.getAll('sizes').map(Number);
+  if (chosenSizes.length === 0) {
+    sizes[0].setCustomValidity('Velg minst én brikkestørrelse.');
+    sizes[0].reportValidity();
+    return;
+  }
+  const settings = validateSettings({
+    width: Number(form.get('width')), height: Number(form.get('height')), sizes: chosenSizes,
+    colors: Number(form.get('colors')), count: Number(form.get('count')), refill: form.get('refill'),
+    rotate: form.has('rotate'), mirror: form.has('mirror'),
+  });
+  save(settingsKey, settings);
+  settingsForm.closest('dialog').close();
+  start(settings);
+});
+
+stuckDialog.addEventListener('cancel', (event) => event.preventDefault());
+byId('redeal').addEventListener('click', () => {
+  selection = null;
+  clearPreview();
+  game.deal();
+  renderTray();
+  checkMoves();
+  if (stuckDialog.open) status.textContent = 'Ingen av de nye brikkene passer.';
+});
+byId('finish').addEventListener('click', () => {
+  if (game.finished) return;
+  game.finished = true;
+  selection = null;
+  clearPreview();
+  renderTray();
+  byId('play-again').hidden = false;
+  byId('instructions').hidden = true;
+  scores.push({ date: localDate(), score: game.score });
+  scores.sort((a, b) => b.score - a.score);
+  scores.splice(10);
+  const stored = save(scoresKey, scores);
+  byId('final-score').textContent = formatScore(game.score);
+  byId('score-storage').hidden = stored;
+  stuckDialog.close();
+  byId('finished-dialog').showModal();
+});
+byId('restart').addEventListener('click', () => {
+  byId('finished-dialog').close();
+  start(game.settings);
+});
+byId('play-again').addEventListener('click', () => start(game.settings));
+
+byId('version').textContent = `v${VERSION}`;
+start(validateSettings(load(settingsKey, DEFAULTS)));
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register(`./sw.js?v=${VERSION}`).catch((error) => {
+    console.warn('Kunne ikke registrere service worker.', error);
+  });
+}
