@@ -1,4 +1,4 @@
-export const VERSION = 5;
+export const VERSION = 6;
 export const MAX_BOARD_SIZE = 30;
 export const MAX_TRAY_SIZE = 10;
 
@@ -14,12 +14,12 @@ function normalize(cells) {
     .sort(([a, b], [c, d]) => b - d || a - c);
 }
 
-function rotate(cells) {
-  return normalize(cells.map(([x, y]) => [-y, x]));
+function rotate(cells, reverse = false) {
+  return normalize(cells.map(([x, y]) => reverse ? [y, -x] : [-y, x]));
 }
 
-function mirror(cells) {
-  return normalize(cells.map(([x, y]) => [-x, y]));
+function mirror(cells, vertical = false) {
+  return normalize(cells.map(([x, y]) => vertical ? [x, -y] : [-x, y]));
 }
 
 export function dimensions(cells) {
@@ -28,7 +28,12 @@ export function dimensions(cells) {
 
 export function orientations(cells, settings) {
   const unique = new Map();
-  for (let shape of settings.mirror ? [cells, mirror(cells)] : [cells]) {
+  const variants = [cells];
+  if (settings.mirror) {
+    variants.push(mirror(cells));
+    if (!settings.rotate) variants.push(mirror(cells, true), mirror(mirror(cells), true));
+  }
+  for (let shape of variants) {
     for (let turn = 0; turn < (settings.rotate ? 4 : 1); turn++) {
       unique.set(shape.join(';'), shape);
       if (settings.rotate) shape = rotate(shape);
@@ -76,6 +81,7 @@ export class Game {
     this.board = Array.from({ length: settings.height }, () => Array(settings.width).fill(0));
     this.score = 0;
     this.finished = false;
+    this.previous = null;
     this.deal();
   }
 
@@ -86,10 +92,21 @@ export class Game {
     }
   }
 
-  transform(slot, method) {
+  transform(slot, method, reverse = false) {
     const piece = this.tray[slot];
     if (this.finished || !piece || !this.settings[method]) return;
-    piece.cells = method === 'rotate' ? rotate(piece.cells) : mirror(piece.cells);
+    piece.cells = method === 'rotate' ? rotate(piece.cells, reverse) : mirror(piece.cells, reverse);
+  }
+
+  get canUndo() {
+    return !this.finished && this.previous !== null;
+  }
+
+  undo() {
+    if (!this.canUndo) return false;
+    Object.assign(this, this.previous);
+    this.previous = null;
+    return true;
   }
 
   fits(cells, x, y) {
@@ -113,6 +130,7 @@ export class Game {
     const piece = this.tray[slot];
     if (this.finished || !piece || !this.fits(piece.cells, x, y)) return null;
 
+    this.previous = structuredClone({ board: this.board, tray: this.tray, score: this.score });
     for (const [dx, dy] of piece.cells) this.board[y + dy][x + dx] = piece.color;
     const cleared = new Map();
     let points = piece.cells.length;

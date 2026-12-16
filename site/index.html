@@ -35,10 +35,7 @@
         <div id="effects" class="effects" aria-hidden="true"></div>
       </div>
       <div id="tray" class="tray" aria-label="Tilgjengelige brikker"></div>
-      <div id="transforms" class="transforms" hidden>
-        <button type="button" id="rotate">Roter</button>
-        <button type="button" id="mirror">Speilvend</button>
-      </div>
+      <button type="button" id="undo" disabled>Angre</button>
       <button type="button" id="play-again" class="primary" hidden>Spill igjen</button>
       <p id="instructions" class="instructions">Dra en brikke til brettet, eller velg en brikke og trykk på en rute.</p>
       <p id="status" class="sr-only" role="status"></p>
@@ -92,6 +89,7 @@
     <p class="dialog-note">Trekk nye brikker og behold brettet og poengene, eller avslutt og lagre poengsummen.</p>
     <div class="dialog-actions">
       <button type="button" id="finish">Avslutt</button>
+      <button type="button" id="undo-stuck" hidden>Angre</button>
       <button type="button" id="redeal" class="primary">Nye brikker</button>
     </div>
   </dialog>

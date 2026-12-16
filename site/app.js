@@ -87,8 +87,19 @@ function pieceElement(piece) {
   return element;
 }
 
+const controls = [
+  ['rotate', false, 'Roter med klokken', 'M20 4v6h-6 M20 10a8 8 0 1 0-2 8'],
+  ['mirror', false, 'Speilvend vannrett', 'M3 12h18 M8 7l-5 5 5 5 M16 7l5 5-5 5'],
+  ['mirror', true, 'Speilvend loddrett', 'M12 3v18 M7 8l5-5 5 5 M7 16l5 5 5-5'],
+  ['rotate', true, 'Roter mot klokken', 'M4 4v6h6 M4 10a8 8 0 1 1 2 8'],
+];
+
 function renderTray() {
   const { count } = game.settings;
+  byId('undo').disabled = !game.canUndo;
+  byId('undo').hidden = game.finished;
+  byId('undo-stuck').hidden = !game.canUndo;
+  tray.classList.toggle('with-controls', !game.finished && (game.settings.rotate || game.settings.mirror));
   tray.style.setProperty('--tray-columns', count <= 5 ? count : Math.ceil(count / 2));
   tray.replaceChildren(...game.tray.map((piece, slot) => {
     const button = document.createElement('button');
@@ -98,21 +109,38 @@ function renderTray() {
     button.disabled = !piece || game.finished;
     button.setAttribute('aria-label', piece ? `Brikke ${slot + 1}, ${piece.cells.length} kvadrat` : `Tom plass ${slot + 1}`);
     if (piece) button.append(pieceElement(piece));
-    return button;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.append(button);
+    if (!button.disabled) {
+      for (const [method, reverse, label, path] of controls) {
+        if (!game.settings[method]) continue;
+        const control = document.createElement('button');
+        control.type = 'button';
+        control.className = `control ${method}${reverse ? ' reverse' : ''}`;
+        control.title = label;
+        control.setAttribute('aria-label', `${label}, brikke ${slot + 1}`);
+        control.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+        control.addEventListener('click', () => {
+          if (drag) return;
+          game.transform(slot, method, reverse);
+          button.replaceChildren(pieceElement(piece));
+          selection = slot;
+          clearPreview();
+          updateSelection();
+        });
+        card.append(control);
+      }
+    }
+    return card;
   }));
   updateSelection();
 }
 
 function updateSelection() {
-  for (const button of tray.children) {
+  for (const button of tray.querySelectorAll('.slot')) {
     button.setAttribute('aria-pressed', Number(button.dataset.slot) === selection);
   }
-  const rotate = byId('rotate');
-  const mirror = byId('mirror');
-  rotate.hidden = !game.settings.rotate;
-  mirror.hidden = !game.settings.mirror;
-  byId('transforms').hidden = rotate.hidden && mirror.hidden;
-  rotate.disabled = mirror.disabled = selection === null;
 }
 
 function renderBoard() {
@@ -347,13 +375,20 @@ board.addEventListener('keydown', (event) => {
   preview(cursor.x, cursor.y, true);
 });
 
-for (const method of ['rotate', 'mirror']) {
-  byId(method).addEventListener('click', () => {
-    if (drag || selection === null) return;
-    game.transform(selection, method);
-    tray.children[selection].replaceChildren(pieceElement(game.tray[selection]));
-  });
+function undo() {
+  if (drag || !game.undo()) return;
+  clearTimeout(effectTimer);
+  effects.replaceChildren();
+  selection = null;
+  clearPreview();
+  renderBoard();
+  renderTray();
+  checkMoves();
+  status.textContent = 'Siste plassering er angret.';
 }
+
+byId('undo').addEventListener('click', undo);
+byId('undo-stuck').addEventListener('click', undo);
 
 function fillSettings() {
   const settings = game.settings;

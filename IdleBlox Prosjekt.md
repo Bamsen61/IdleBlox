@@ -1,8 +1,8 @@
 # IdleBlox – prosjektbeskrivelse og driftsgrunnlag
 
-Dokumentversjon: 8
+Dokumentversjon: 9
 
-Sist kontrollert mot lokal kode: 2026-11-30
+Sist kontrollert mot lokal kode: 2026-12-16
 
 ## Instruksjoner Codex ChatGPT skal følge
 
@@ -30,8 +30,9 @@ IdleBlox er et avslappende brikkespill for én spiller. Spilleren spiller i eget
 - Spillet genererer tilfeldige brikker med de valgte størrelsene og viser dem i en valgliste under brettet. Alle kvadratene i en brikke har samme farge, valgt blant de tilgjengelige brikkefargene.
 - Alle brikkene i valglisten har ulik form, uavhengig av farge. Former som kan bli like ved hjelp av aktivert rotasjon eller speilvending, teller som samme form. Plasser som det ikke finnes flere unike former til, står tomme. Dette gjelder ved spillstart og ved all påfylling.
 - Spilleren plukker opp en brikke fra listen og drar den til brettet. En gyldig plassering krever at alle kvadratene i brikken lander i ledige ruter innenfor brettet. Ved en ugyldig plassering går brikken tilbake til listen. Brettet og poengsummen endres først ved en gyldig plassering.
-- Spilleren kan rotere eller speilvende en brikke før plassering når den aktuelle innstillingen er aktivert. Rotasjon og speilvending kan aktiveres uavhengig av hverandre.
+- Hver brikke har egne hjørneknapper. Øverst til venstre roteres brikken 90 grader med klokken og nederst til høyre mot klokken. Øverst til høyre speilvendes brikken vannrett og nederst til venstre loddrett. Et trykk velger samtidig brikken. Rotasjon og speilvending kan aktiveres uavhengig av hverandre. Bare aktiverte knapper vises.
 - En gyldig plassering bruker opp brikken. Ved umiddelbar påfylling erstattes den med én ny tilfeldig brikke. Ved samlet påfylling fylles hele listen først når alle brikkene er brukt.
+- **Angre** under valglisten tilbakestiller siste gyldige plassering i en aktiv runde. Brettet, inkludert tømte linjer, poengsummen og hele valglisten gjenopprettes slik de var rett før plasseringen. Spilleren kan angre ett trekk og må plassere en ny brikke før knappen kan brukes igjen.
 
 ## Linjer og poeng
 
@@ -47,8 +48,9 @@ Spilleren vinner når brettet blir helt tomt etter en gyldig plassering og tømm
 
 ## Når ingen brikker kan plasseres
 
-Etter eventuell påfylling sjekker spillet om noen av brikkene i valglisten har en gyldig plassering i en orientering som de aktive innstillingene tillater. Når ingen passer, får spilleren to valg.
+Etter eventuell påfylling sjekker spillet om noen av brikkene i valglisten har en gyldig plassering i en orientering som de aktive innstillingene tillater. Når ingen passer, vises en dialog med følgende valg.
 
+- **Angre** vises hvis siste plassering kan angres.
 - **Nye brikker** erstatter hele valglisten med nye tilfeldige brikker med unike former, opp til valgt antall. Spilleren beholder brettet og poengsummen. Hvis ingen av de nye brikkene passer, vises valget igjen.
 - **Avslutt** avslutter runden og registrerer sluttpoengsummen i den lokale toppscorelisten.
 
@@ -89,7 +91,7 @@ Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rut
 
 ## Implementert løsning
 
-IdleBlox v5 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter. Ved rotasjon og speilvending velges brikken først, deretter brukes den aktuelle knappen.
+IdleBlox v6 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
 
 Innstillingene og toppscorelisten lagres i `localStorage` i nettleseren. Endring av innstillingene starter en ny runde. En aktiv runde ligger i minnet. Service workeren mellomlagrer appfilene for frakoblet bruk etter første vellykkede innlasting.
 
