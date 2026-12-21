@@ -44,7 +44,8 @@ function validateSettings(saved) {
     Number.isInteger(size) && size >= 1 && size <= 5))] : [];
   return {
     width: bounded('width', MAX_BOARD_SIZE), height: bounded('height', MAX_BOARD_SIZE),
-    sizes: allowedSizes.length ? allowedSizes : DEFAULTS.sizes,
+    sizes: allowedSizes.length || saved.blocks === true ? allowedSizes : DEFAULTS.sizes,
+    blocks: saved.blocks === true,
     colors: bounded('colors', 5), count: bounded('count', MAX_TRAY_SIZE),
     refill: saved.refill === 'batch' ? 'batch' : 'immediate',
     rotate: saved.rotate === true, mirror: saved.mirror === true,
@@ -395,6 +396,7 @@ function fillSettings() {
   for (const name of ['width', 'height', 'colors', 'count', 'refill']) fields[name].value = settings[name];
   for (const option of sizes) option.checked = settings.sizes.includes(Number(option.value));
   sizes[0].setCustomValidity('');
+  fields.blocks.checked = settings.blocks;
   fields.rotate.checked = settings.rotate;
   fields.mirror.checked = settings.mirror;
 }
@@ -425,21 +427,22 @@ for (const name of ['width', 'height']) {
 }
 fields.count.max = MAX_TRAY_SIZE;
 settingsForm.addEventListener('change', (event) => {
-  if (event.target.name === 'sizes') sizes[0].setCustomValidity('');
+  if (['sizes', 'blocks'].includes(event.target.name)) sizes[0].setCustomValidity('');
 });
 settingsForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const form = new FormData(settingsForm);
   const chosenSizes = form.getAll('sizes').map(Number);
-  if (chosenSizes.length === 0) {
-    sizes[0].setCustomValidity('Velg minst én brikkestørrelse.');
+  const blocks = form.has('blocks');
+  if (chosenSizes.length === 0 && !blocks) {
+    sizes[0].setCustomValidity('Velg minst én brikkestørrelse eller aktiver blokker.');
     sizes[0].reportValidity();
     return;
   }
   const settings = validateSettings({
     width: Number(form.get('width')), height: Number(form.get('height')), sizes: chosenSizes,
     colors: Number(form.get('colors')), count: Number(form.get('count')), refill: form.get('refill'),
-    rotate: form.has('rotate'), mirror: form.has('mirror'),
+    blocks, rotate: form.has('rotate'), mirror: form.has('mirror'),
   });
   save(settingsKey, settings);
   settingsForm.closest('dialog').close();

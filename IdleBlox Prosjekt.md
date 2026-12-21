@@ -1,8 +1,8 @@
 # IdleBlox – prosjektbeskrivelse og driftsgrunnlag
 
-Dokumentversjon: 9
+Dokumentversjon: 10
 
-Sist kontrollert mot lokal kode: 2026-12-16
+Sist kontrollert mot lokal kode: 2026-12-21
 
 ## Instruksjoner Codex ChatGPT skal følge
 
@@ -26,7 +26,8 @@ IdleBlox er et avslappende brikkespill for én spiller. Spilleren spiller i eget
 
 ## Brikker og plassering
 
-- En brikke består av 1 til 5 like store kvadrater. For brikker med minst to kvadrater skal det finnes en sammenhengende vei mellom alle kvadratene via delte sider. Hjørnekontakt alene forbinder ikke kvadrater. Brikker på fem kvadrater er pentominoer.
+- Vanlige brikker består av 1 til 5 like store kvadrater. For brikker med minst to kvadrater skal det finnes en sammenhengende vei mellom alle kvadratene via delte sider. Hjørnekontakt alene forbinder ikke kvadrater. Brikker på fem kvadrater er pentominoer.
+- Brikkesettet **Blokker** inneholder to fylte former på 3×3 og 3×2 kvadrater. Begge starter med tre kolonner. Med rotasjon aktivert kan 3×2-blokken roteres til 2×3. Settet trekkes som én gruppe på lik linje med hver valgt brikkestørrelse.
 - Spillet genererer tilfeldige brikker med de valgte størrelsene og viser dem i en valgliste under brettet. Alle kvadratene i en brikke har samme farge, valgt blant de tilgjengelige brikkefargene.
 - Alle brikkene i valglisten har ulik form, uavhengig av farge. Former som kan bli like ved hjelp av aktivert rotasjon eller speilvending, teller som samme form. Plasser som det ikke finnes flere unike former til, står tomme. Dette gjelder ved spillstart og ved all påfylling.
 - Spilleren plukker opp en brikke fra listen og drar den til brettet. En gyldig plassering krever at alle kvadratene i brikken lander i ledige ruter innenfor brettet. Ved en ugyldig plassering går brikken tilbake til listen. Brettet og poengsummen endres først ved en gyldig plassering.
@@ -60,7 +61,8 @@ Etter eventuell påfylling sjekker spillet om noen av brikkene i valglisten har 
 | --- | --- | --- |
 | Brettbredde | 1 til 30 kolonner. | 11 |
 | Bretthøyde | 1 til 30 rader. Høyden stilles uavhengig av bredden. | 11 |
-| Brikkestørrelser | Avkryssing for én eller flere av størrelsene 1, 2, 3, 4 og 5 kvadrater. Minst én størrelse må være valgt. | 2, 3, 4 og 5 |
+| Brikkestørrelser | Velg blant 1, 2, 3, 4 og 5 kvadrater. Minst én størrelse må være valgt hvis Blokker er av. | 2, 3, 4 og 5 |
+| Blokker (3×3 og 3×2) | Aktiver begge blokkene alene eller sammen med vanlige brikker. | Av |
 | Antall brikkefarger | 1 til 5. | 3 |
 | Antall tilgjengelige brikker | 1 til 10 plasser i valglisten. Fra 6 plasser vises listen på to rader. Overflødige plasser står tomme når det finnes færre unike former. | 3 |
 | Påfylling | Erstatt hver brikke med én gang, eller fyll hele listen når den er tom. | Erstatt hver brikke med én gang. |
@@ -91,7 +93,7 @@ Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rut
 
 ## Implementert løsning
 
-IdleBlox v6 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
+IdleBlox v7 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
 
 Innstillingene og toppscorelisten lagres i `localStorage` i nettleseren. Endring av innstillingene starter en ny runde. En aktiv runde ligger i minnet. Service workeren mellomlagrer appfilene for frakoblet bruk etter første vellykkede innlasting.
 

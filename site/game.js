@@ -1,10 +1,10 @@
-export const VERSION = 6;
+export const VERSION = 7;
 export const MAX_BOARD_SIZE = 30;
 export const MAX_TRAY_SIZE = 10;
 
 export const DEFAULTS = {
   width: 11, height: 11, sizes: [2, 3, 4, 5], colors: 3, count: 3,
-  refill: 'immediate', rotate: false, mirror: false,
+  refill: 'immediate', rotate: false, mirror: false, blocks: false,
 };
 
 function normalize(cells) {
@@ -58,6 +58,9 @@ for (let size = 2; size <= 5; size++) {
   shapes.push([...unique.values()]);
 }
 
+const blocks = [9, 6].map((size) =>
+  Array.from({ length: size }, (_, i) => [i % 3, Math.floor(i / 3)]));
+
 function randomPiece(settings, random, tray) {
   const occupied = new Set();
   for (const piece of tray) {
@@ -65,8 +68,10 @@ function randomPiece(settings, random, tray) {
     for (const shape of orientations(piece.cells, settings)) occupied.add(shape.join(';'));
   }
 
-  const available = settings.sizes.map((size) =>
-    shapes[size].filter((shape) => !occupied.has(shape.join(';'))))
+  const groups = settings.sizes.map((size) => shapes[size]);
+  if (settings.blocks) groups.push(blocks);
+  const available = groups.map((group) =>
+    group.filter((shape) => !occupied.has(shape.join(';'))))
     .filter((options) => options.length > 0);
   if (!available.length) return null;
 
