@@ -1,6 +1,6 @@
 # IdleBlox – prosjektbeskrivelse og driftsgrunnlag
 
-Dokumentversjon: 10
+Dokumentversjon: 11
 
 Sist kontrollert mot lokal kode: 2026-12-21
 
@@ -27,9 +27,11 @@ IdleBlox er et avslappende brikkespill for én spiller. Spilleren spiller i eget
 ## Brikker og plassering
 
 - Vanlige brikker består av 1 til 5 like store kvadrater. For brikker med minst to kvadrater skal det finnes en sammenhengende vei mellom alle kvadratene via delte sider. Hjørnekontakt alene forbinder ikke kvadrater. Brikker på fem kvadrater er pentominoer.
-- Brikkesettet **Blokker** inneholder to fylte former på 3×3 og 3×2 kvadrater. Begge starter med tre kolonner. Med rotasjon aktivert kan 3×2-blokken roteres til 2×3. Settet trekkes som én gruppe på lik linje med hver valgt brikkestørrelse.
+- Brikkesettet **Blokker** inneholder to fylte former på 3×3 og 3×2 kvadrater. Begge starter med tre kolonner. Med rotasjon aktivert kan 3×2-blokken roteres til 2×3.
 - Spillet genererer tilfeldige brikker med de valgte størrelsene og viser dem i en valgliste under brettet. Alle kvadratene i en brikke har samme farge, valgt blant de tilgjengelige brikkefargene.
 - Alle brikkene i valglisten har ulik form, uavhengig av farge. Former som kan bli like ved hjelp av aktivert rotasjon eller speilvending, teller som samme form. Plasser som det ikke finnes flere unike former til, står tomme. Dette gjelder ved spillstart og ved all påfylling.
+- Ved hver trekning har alle tilgjengelige unike former som standard lik sannsynlighet, uavhengig av størrelse og antall orienteringer. Hver av de to blokkene teller som én form.
+- Med tredobbel vekt aktivert får en form vekt 3 hvis den har minst én gyldig plassering som fullfører en rad eller kolonne. Andre former har vekt 1. Spillet tar hensyn til tillatt rotasjon og speilvending. Flere mulige plasseringer eller linjer gir ingen ekstra vekt. Ved påfylling vurderes brettet etter at fulle linjer er tømt.
 - Spilleren plukker opp en brikke fra listen og drar den til brettet. En gyldig plassering krever at alle kvadratene i brikken lander i ledige ruter innenfor brettet. Ved en ugyldig plassering går brikken tilbake til listen. Brettet og poengsummen endres først ved en gyldig plassering.
 - Hver brikke har egne hjørneknapper. Øverst til venstre roteres brikken 90 grader med klokken og nederst til høyre mot klokken. Øverst til høyre speilvendes brikken vannrett og nederst til venstre loddrett. Et trykk velger samtidig brikken. Rotasjon og speilvending kan aktiveres uavhengig av hverandre. Bare aktiverte knapper vises.
 - En gyldig plassering bruker opp brikken. Ved umiddelbar påfylling erstattes den med én ny tilfeldig brikke. Ved samlet påfylling fylles hele listen først når alle brikkene er brukt.
@@ -68,6 +70,7 @@ Etter eventuell påfylling sjekker spillet om noen av brikkene i valglisten har 
 | Påfylling | Erstatt hver brikke med én gang, eller fyll hele listen når den er tom. | Erstatt hver brikke med én gang. |
 | Rotasjon | Ja eller nei. | Nei |
 | Speilvending | Ja eller nei. | Nei |
+| Tredoble sjansen for brikker som kan fylle en rad eller kolonne | Ja eller nei. | Nei |
 
 ## Lokal toppscore
 
@@ -93,7 +96,7 @@ Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rut
 
 ## Implementert løsning
 
-IdleBlox v7 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
+IdleBlox v11 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
 
 Innstillingene og toppscorelisten lagres i `localStorage` i nettleseren. Endring av innstillingene starter en ny runde. En aktiv runde ligger i minnet. Service workeren mellomlagrer appfilene for frakoblet bruk etter første vellykkede innlasting.
 

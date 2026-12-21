@@ -46,6 +46,7 @@ function validateSettings(saved) {
     width: bounded('width', MAX_BOARD_SIZE), height: bounded('height', MAX_BOARD_SIZE),
     sizes: allowedSizes.length || saved.blocks === true ? allowedSizes : DEFAULTS.sizes,
     blocks: saved.blocks === true,
+    favorLines: saved.favorLines === true,
     colors: bounded('colors', 5), count: bounded('count', MAX_TRAY_SIZE),
     refill: saved.refill === 'batch' ? 'batch' : 'immediate',
     rotate: saved.rotate === true, mirror: saved.mirror === true,
@@ -397,6 +398,7 @@ function fillSettings() {
   for (const option of sizes) option.checked = settings.sizes.includes(Number(option.value));
   sizes[0].setCustomValidity('');
   fields.blocks.checked = settings.blocks;
+  fields.favorLines.checked = settings.favorLines;
   fields.rotate.checked = settings.rotate;
   fields.mirror.checked = settings.mirror;
 }
@@ -442,7 +444,7 @@ settingsForm.addEventListener('submit', (event) => {
   const settings = validateSettings({
     width: Number(form.get('width')), height: Number(form.get('height')), sizes: chosenSizes,
     colors: Number(form.get('colors')), count: Number(form.get('count')), refill: form.get('refill'),
-    blocks, rotate: form.has('rotate'), mirror: form.has('mirror'),
+    blocks, favorLines: form.has('favorLines'), rotate: form.has('rotate'), mirror: form.has('mirror'),
   });
   save(settingsKey, settings);
   settingsForm.closest('dialog').close();

@@ -1,10 +1,10 @@
-export const VERSION = 7;
+export const VERSION = 11;
 export const MAX_BOARD_SIZE = 30;
 export const MAX_TRAY_SIZE = 10;
 
 export const DEFAULTS = {
   width: 11, height: 11, sizes: [2, 3, 4, 5], colors: 3, count: 3,
-  refill: 'immediate', rotate: false, mirror: false, blocks: false,
+  refill: 'immediate', rotate: false, mirror: false, blocks: false, favorLines: false,
 };
 
 function normalize(cells) {
@@ -61,28 +61,40 @@ for (let size = 2; size <= 5; size++) {
 const blocks = [9, 6].map((size) =>
   Array.from({ length: size }, (_, i) => [i % 3, Math.floor(i / 3)]));
 
-function randomPiece(settings, random, tray) {
-  const occupied = new Set();
-  for (const piece of tray) {
-    if (!piece) continue;
-    for (const shape of orientations(piece.cells, settings)) occupied.add(shape.join(';'));
+function uniqueForms(settings) {
+  const candidates = settings.sizes.flatMap((size) => shapes[size]);
+  if (settings.blocks) candidates.push(...blocks);
+  const byOrientation = new Map();
+  const forms = [];
+  for (const cells of candidates) {
+    let form = byOrientation.get(cells.join(';'));
+    if (!form) {
+      form = { starts: [], variants: orientations(cells, settings) };
+      forms.push(form);
+      for (const variant of form.variants) byOrientation.set(variant.join(';'), form);
+    }
+    form.starts.push(cells);
   }
+  return forms;
+}
 
-  const groups = settings.sizes.map((size) => shapes[size]);
-  if (settings.blocks) groups.push(blocks);
-  const available = groups.map((group) =>
-    group.filter((shape) => !occupied.has(shape.join(';'))))
-    .filter((options) => options.length > 0);
-  if (!available.length) return null;
-
-  const pick = (items) => items[Math.floor(random() * items.length)];
-  return { cells: pick(pick(available)), color: 1 + Math.floor(random() * settings.colors) };
+function lineGaps(board) {
+  const rows = board.map(() => []);
+  const columns = board[0].map(() => []);
+  board.forEach((row, y) => row.forEach((color, x) => {
+    if (color) return;
+    rows[y].push([x, y]);
+    columns[x].push([x, y]);
+  }));
+  // The longest straight piece spans five cells. Both blocks span at most three.
+  return [...rows, ...columns].filter((line) => line.length > 0 && line.length <= 5);
 }
 
 export class Game {
   constructor(settings = DEFAULTS, random = Math.random) {
     this.settings = settings;
     this.random = random;
+    this.forms = uniqueForms(settings);
     this.board = Array.from({ length: settings.height }, () => Array(settings.width).fill(0));
     this.score = 0;
     this.finished = false;
@@ -91,9 +103,41 @@ export class Game {
   }
 
   deal() {
-    this.tray = [];
-    for (let slot = 0; slot < this.settings.count; slot++) {
-      this.tray.push(randomPiece(this.settings, this.random, this.tray));
+    this.tray = Array(this.settings.count).fill(null);
+    this.refillTray();
+  }
+
+  canCompleteLine(cells, gaps) {
+    return gaps.some((line) => {
+      if (line.length > cells.length) return false;
+      // A placement that completes this line must cover its first gap.
+      const [[x, y]] = line;
+      return cells.some(([dx, dy]) => {
+        const left = x - dx;
+        const top = y - dy;
+        return line.every(([gx, gy]) => cells.some(([a, b]) => left + a === gx && top + b === gy))
+          && this.fits(cells, left, top);
+      });
+    });
+  }
+
+  refillTray() {
+    const occupied = new Set(this.tray.filter(Boolean).map((piece) => piece.cells.join(';')));
+    const gaps = this.settings.favorLines ? lineGaps(this.board) : [];
+    let tickets = [];
+    for (const form of this.forms) {
+      if (form.variants.some((cells) => occupied.has(cells.join(';')))) continue;
+      tickets.push(form);
+      if (gaps.length && form.variants.some((cells) => this.canCompleteLine(cells, gaps))) {
+        tickets.push(form, form);
+      }
+    }
+    const pick = (items) => items[Math.floor(this.random() * items.length)];
+    for (let slot = 0; slot < this.tray.length && tickets.length; slot++) {
+      if (this.tray[slot]) continue;
+      const form = pick(tickets);
+      this.tray[slot] = { cells: pick(form.starts), color: 1 + Math.floor(this.random() * this.settings.colors) };
+      tickets = tickets.filter((entry) => entry !== form);
     }
   }
 
@@ -158,7 +202,7 @@ export class Game {
     this.tray[slot] = null;
     const won = this.board.every((row) => row.every((color) => color === 0));
     if (won) this.finished = true;
-    else if (refill === 'immediate') this.tray[slot] = randomPiece(this.settings, this.random, this.tray);
+    else if (refill === 'immediate') this.refillTray();
     else if (this.tray.every((item) => !item)) this.deal();
     return { points, cleared: [...cleared.values()], won };
   }
