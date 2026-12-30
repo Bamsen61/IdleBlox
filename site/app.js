@@ -66,6 +66,7 @@ let highlighted = [];
 let cursor = null;
 let keyboardBoard = false;
 const score = byId('score');
+const holdTime = 500;
 const flightTime = 750;
 let scoreFrame;
 let displayedScore;
@@ -199,7 +200,7 @@ function animateScore({ awards, points }) {
   const h = rect.height / game.settings.height;
   const now = performance.now();
   if (!waves.length) scoreFrame = requestAnimationFrame(countScore);
-  waves.push({ amount: points, arrival: now + flightTime, duration: Math.min(600, points * 24) });
+  waves.push({ amount: points, arrival: now + holdTime + flightTime, duration: Math.min(600, points * 24) });
   for (const { x, y, value } of awards) {
     const label = document.createElement('span');
     label.className = 'award';
@@ -211,11 +212,9 @@ function animateScore({ awards, points }) {
     const dy = target.top + target.height / 2 - rect.top - (y + .5) * h;
     effects.append(label);
     label.animate([
-      { opacity: 0, transform: 'scale(.7)' },
-      { opacity: 1, transform: 'scale(1)', offset: .08 },
-      { opacity: 1, transform: 'translateY(-3px)', offset: .24, easing: 'ease-in' },
+      { opacity: 1, transform: 'translate(0, 0) scale(1)' },
       { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(.55)` },
-    ], { duration: flightTime, fill: 'both' }).onfinish = () => label.remove();
+    ], { delay: holdTime, duration: flightTime, easing: 'ease-in', fill: 'both' }).onfinish = () => label.remove();
   }
 }
 

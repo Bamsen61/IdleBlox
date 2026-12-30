@@ -1,4 +1,4 @@
-export const VERSION = 13;
+export const VERSION = 14;
 export const MAX_BOARD_SIZE = 30;
 export const MAX_TRAY_SIZE = 10;
 
@@ -200,7 +200,7 @@ export class Game {
     };
     for (const cell of placed) addPoints(cell, 1);
     const cleared = [];
-    const lineValue = lines.length ** 3;
+    const lineValue = 3 ** lines.length;
     for (const line of lines) {
       for (const cell of line) {
         addPoints(cell, lineValue);

@@ -1,6 +1,6 @@
 # IdleBlox – prosjektbeskrivelse og driftsgrunnlag
 
-Dokumentversjon: 13
+Dokumentversjon: 14
 
 Sist kontrollert mot lokal kode: 2026-12-30
 
@@ -41,9 +41,9 @@ IdleBlox er et avslappende brikkespill for én spiller. Spilleren spiller i eget
 
 - En gyldig plassering gir 1 poeng per kvadrat i brikken, også når plasseringen fyller en linje.
 - Spillet teller alle fulle rader og kolonner etter plasseringen, før noen ruter tømmes. Fargene påvirker ikke poengsummen.
-- Når `n` linjer tømmes i samme trekk, gir hver rute i hver linje `n³` poeng. Én linje gir 1 poeng per rute, to gir 8 og tre gir 27.
+- Når `n` linjer tømmes i samme trekk, gir hver rute i hver linje `3^n` poeng. Én linje gir 3 poeng per rute, to gir 9 og tre gir 27. En ny rute som inngår i én av linjene gir totalt `3^n + 1` poeng.
 - Alle fulle linjer tømmes samtidig. Poeng beregnes per linje, slik at en rute i et kryss gir poeng i både raden og kolonnen. Ruten tømmes én gang.
-- På et brett på 8 × 6 gir en brikke på tre kvadrater som fyller én rad og én kolonne `3 + 8 × 8 + 6 × 8 = 115` poeng.
+- På et brett på 8 × 6 gir en brikke på tre kvadrater som fyller én rad og én kolonne `3 + 8 × 9 + 6 × 9 = 129` poeng.
 
 ## Seier
 
@@ -87,7 +87,7 @@ Hver oppføring vises som `Dato: Poengsum`. Datoen er avslutningsdatoen i enhete
 - Ved touch-drag er fingeren plassert 22 CSS-piksler under brikken. Plasseringsforhåndsvisningen følger den forskjøvne brikken.
 - Spilleren får en kort vibrasjon når en brikke plukkes opp og når den slippes. Når en rad eller kolonne tømmes, etterfølges slippulsen av to lengre pulser. Nettleseren må støtte vibrasjon og ha registrert brukerinteraksjon. [Vibration API-spesifikasjonen](https://www.w3.org/TR/vibration/)
 - Når linjer tømmes, vises en kort fyrverkerieffekt ved rutene som ble tømt. Poengsummen og brettet skal være lette å lese når effekten er ferdig.
-- Hver rute viser ett samlet tall for plassering og eventuelle linjepoeng. En ny rute i krysset mellom to fulle linjer viser for eksempel 17 (1 + 8 + 8). Tallene flyter samtidig opp til totalen på ca. 0,75 sekunder. Totalen teller opp mens spilleren kan dra og plassere neste brikke. Med redusert bevegelse aktivert vises ny totalsum med én gang.
+- Hver rute viser ett samlet tall for plassering og eventuelle linjepoeng. En ny rute i krysset mellom to fulle linjer viser for eksempel 19 (1 + 9 + 9). Tallene står stille over rutene i ca. 0,5 sekunder og flyter deretter opp til totalen på ca. 0,75 sekunder. Spilleren kan dra og plassere neste brikke både under animasjonen og mens totalen teller opp. Med redusert bevegelse aktivert vises ny totalsum med én gang.
 
 ## PWA og appikon
 
@@ -97,7 +97,7 @@ Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rut
 
 ## Implementert løsning
 
-IdleBlox v13 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
+IdleBlox v14 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
 
 Innstillingene og toppscorelisten lagres i `localStorage` i nettleseren. Endring av innstillingene starter en ny runde. En aktiv runde ligger i minnet. Service workeren mellomlagrer appfilene for frakoblet bruk etter første vellykkede innlasting.
 
