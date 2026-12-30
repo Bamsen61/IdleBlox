@@ -169,6 +169,14 @@ button:disabled { cursor: default; opacity: .52; }
 .instructions { text-align: center; }
 
 .effects { pointer-events: none; }
+.award {
+  place-self: center;
+  z-index: 1;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffed99;
+  text-shadow: 0 1px 2px #101522, 0 0 4px #101522;
+}
 .burst { position: relative; }
 .spark {
   position: absolute;

@@ -1,4 +1,4 @@
-export const VERSION = 11;
+export const VERSION = 12;
 export const MAX_BOARD_SIZE = 30;
 export const MAX_TRAY_SIZE = 10;
 
@@ -180,31 +180,42 @@ export class Game {
     if (this.finished || !piece || !this.fits(piece.cells, x, y)) return null;
 
     this.previous = structuredClone({ board: this.board, tray: this.tray, score: this.score });
-    for (const [dx, dy] of piece.cells) this.board[y + dy][x + dx] = piece.color;
-    const cleared = new Map();
-    let points = piece.cells.length;
-    const scoreLine = (line) => {
-      const colors = line.map(([x, y]) => this.board[y][x]);
-      if (colors.includes(0)) return;
-      points += line.length * (colors.every((color) => color === colors[0]) ? 50 : 10);
-      line.forEach(([x, y], index) => cleared.set(`${x},${y}`, { x, y, color: colors[index] }));
-    };
+    const placed = piece.cells.map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
+    for (const { x, y } of placed) this.board[y][x] = piece.color;
 
-    const { width, height, refill } = this.settings;
-    for (let row = 0; row < height; row++) {
-      scoreLine(Array.from({ length: width }, (_, column) => [column, row]));
-    }
+    const { width, refill } = this.settings;
+    const lines = [];
+    this.board.forEach((row, y) => {
+      if (row.every(Boolean)) lines.push(row.map((_, x) => ({ x, y })));
+    });
     for (let column = 0; column < width; column++) {
-      scoreLine(Array.from({ length: height }, (_, row) => [column, row]));
+      if (this.board.every(row => row[column])) lines.push(this.board.map((_, y) => ({ x: column, y })));
     }
-    for (const { x, y } of cleared.values()) this.board[y][x] = 0;
+    const awards = [{ cells: placed, value: 1 }];
+    const cleared = [];
+    const value = 2 ** lines.length;
+    const crossings = [];
+    for (const line of lines) {
+      for (const { x, y } of line) {
+        const color = this.board[y][x];
+        if (color) {
+          cleared.push({ x, y, color });
+          this.board[y][x] = 0;
+        } else {
+          crossings.push({ x, y });
+        }
+      }
+    }
+    if (cleared.length) awards.push({ cells: cleared, value });
+    if (crossings.length) awards.push({ cells: crossings, value });
+    const points = awards.reduce((sum, award) => sum + award.cells.length * award.value, 0);
     this.score += points;
     this.tray[slot] = null;
     const won = this.board.every((row) => row.every((color) => color === 0));
     if (won) this.finished = true;
     else if (refill === 'immediate') this.refillTray();
     else if (this.tray.every((item) => !item)) this.deal();
-    return { points, cleared: [...cleared.values()], won };
+    return { points, awards, cleared, won };
   }
 }
 

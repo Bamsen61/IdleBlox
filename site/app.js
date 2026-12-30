@@ -65,7 +65,13 @@ let tiles = [];
 let highlighted = [];
 let cursor = null;
 let keyboardBoard = false;
-let effectTimer;
+const score = byId('score');
+const flightTime = 500;
+const waveGap = 170;
+let scoreFrame;
+let displayedScore;
+let waves = [];
+let afterCount;
 
 function vibrate(pattern) {
   navigator.vibrate?.(pattern);
@@ -151,7 +157,71 @@ function renderBoard() {
     if (color) tile.dataset.color = color;
     else delete tile.dataset.color;
   }));
-  byId('score').value = formatScore(game.score);
+}
+
+function resetScore() {
+  cancelAnimationFrame(scoreFrame);
+  waves = [];
+  afterCount = null;
+  effects.replaceChildren();
+  displayedScore = game.score;
+  score.value = formatScore(displayedScore);
+}
+
+function countScore(now) {
+  let remaining = 0;
+  waves = waves.filter(({ arrival, amount, duration }) => {
+    const progress = Math.max(0, (now - arrival) / duration);
+    if (progress >= 1) return false;
+    remaining += amount - Math.floor(amount * progress);
+    return true;
+  });
+  const total = game.score - remaining;
+  if (total !== displayedScore) {
+    displayedScore = total;
+    score.value = formatScore(total);
+  }
+  if (waves.length) scoreFrame = requestAnimationFrame(countScore);
+  else {
+    const done = afterCount;
+    afterCount = null;
+    done?.();
+  }
+}
+
+function animateScore(awards) {
+  if (reducedMotion.matches) {
+    resetScore();
+    return;
+  }
+  const target = score.getBoundingClientRect();
+  const rect = board.getBoundingClientRect();
+  const w = rect.width / game.settings.width;
+  const h = rect.height / game.settings.height;
+  const now = performance.now();
+  if (!waves.length) scoreFrame = requestAnimationFrame(countScore);
+  awards.forEach(({ cells, value }, index) => {
+    const amount = cells.length * value;
+    const delay = index * waveGap;
+    waves.push({ amount, arrival: now + delay + flightTime, duration: Math.min(600, amount * 24) });
+    for (const { x, y } of cells) {
+      const label = document.createElement('span');
+      label.className = 'award';
+      label.textContent = value;
+      label.style.gridColumn = x + 1;
+      label.style.gridRow = y + 1;
+      label.style.fontSize = `${Math.min(24, w * .85 / String(value).length, h * .72)}px`;
+      const dx = target.left + target.width / 2 - rect.left - (x + .5) * w;
+      const dy = target.top + target.height / 2 - rect.top - (y + .5) * h;
+      effects.append(label);
+      label.animate([
+        { opacity: 0, transform: 'scale(.7)' },
+        { opacity: 1, transform: 'scale(1)', offset: .08 },
+        { opacity: 1, transform: 'translateY(-3px)', offset: .24, easing: 'ease-in' },
+        { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(.55)` },
+      ], { duration: flightTime, delay, fill: 'both' }).onfinish = () => label.remove();
+    }
+  });
 }
 
 function clearPreview() {
@@ -196,10 +266,9 @@ function checkMoves() {
 }
 
 function start(settings) {
-  clearTimeout(effectTimer);
-  effects.replaceChildren();
   clearPreview();
   game = new Game(settings);
+  resetScore();
   selection = null;
   cursor = { x: 0, y: 0 };
   status.textContent = '';
@@ -258,19 +327,16 @@ function place(x, y) {
   clearPreview();
   renderBoard();
   fireworks(result.cleared);
+  animateScore(result.awards);
   if (result.won) {
     finishRound(true);
     return;
   }
 
   renderTray();
-  status.textContent = `Brikke plassert. ${formatScore(result.points)} poeng.`;
-  if (result.cleared.length && !reducedMotion.matches) {
-    clearTimeout(effectTimer);
-    effectTimer = setTimeout(checkMoves, 440);
-  } else {
-    checkMoves();
-  }
+  status.textContent = `Brikke plassert. ${formatScore(result.points)} poeng. Totalt ${formatScore(game.score)}.`;
+  if (waves.length) afterCount = checkMoves;
+  else checkMoves();
 }
 
 function followPointer(event) {
@@ -379,8 +445,7 @@ board.addEventListener('keydown', (event) => {
 
 function undo() {
   if (drag || !game.undo()) return;
-  clearTimeout(effectTimer);
-  effects.replaceChildren();
+  resetScore();
   selection = null;
   clearPreview();
   renderBoard();
@@ -461,7 +526,6 @@ byId('redeal').addEventListener('click', () => {
   if (stuckDialog.open) status.textContent = 'Ingen av de nye brikkene passer.';
 });
 function finishRound(won) {
-  clearTimeout(effectTimer);
   game.finished = true;
   selection = null;
   clearPreview();
@@ -479,7 +543,8 @@ function finishRound(won) {
   byId('final-score').textContent = formatScore(game.score);
   byId('score-storage').hidden = stored;
   if (stuckDialog.open) stuckDialog.close();
-  finishedDialog.showModal();
+  if (waves.length) afterCount = () => finishedDialog.showModal();
+  else finishedDialog.showModal();
 }
 
 byId('finish').addEventListener('click', () => {
