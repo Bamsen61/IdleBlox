@@ -66,8 +66,7 @@ let highlighted = [];
 let cursor = null;
 let keyboardBoard = false;
 const score = byId('score');
-const flightTime = 500;
-const waveGap = 170;
+const flightTime = 750;
 let scoreFrame;
 let displayedScore;
 let waves = [];
@@ -189,7 +188,7 @@ function countScore(now) {
   }
 }
 
-function animateScore(awards) {
+function animateScore({ awards, points }) {
   if (reducedMotion.matches) {
     resetScore();
     return;
@@ -200,28 +199,24 @@ function animateScore(awards) {
   const h = rect.height / game.settings.height;
   const now = performance.now();
   if (!waves.length) scoreFrame = requestAnimationFrame(countScore);
-  awards.forEach(({ cells, value }, index) => {
-    const amount = cells.length * value;
-    const delay = index * waveGap;
-    waves.push({ amount, arrival: now + delay + flightTime, duration: Math.min(600, amount * 24) });
-    for (const { x, y } of cells) {
-      const label = document.createElement('span');
-      label.className = 'award';
-      label.textContent = value;
-      label.style.gridColumn = x + 1;
-      label.style.gridRow = y + 1;
-      label.style.fontSize = `${Math.min(24, w * .85 / String(value).length, h * .72)}px`;
-      const dx = target.left + target.width / 2 - rect.left - (x + .5) * w;
-      const dy = target.top + target.height / 2 - rect.top - (y + .5) * h;
-      effects.append(label);
-      label.animate([
-        { opacity: 0, transform: 'scale(.7)' },
-        { opacity: 1, transform: 'scale(1)', offset: .08 },
-        { opacity: 1, transform: 'translateY(-3px)', offset: .24, easing: 'ease-in' },
-        { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(.55)` },
-      ], { duration: flightTime, delay, fill: 'both' }).onfinish = () => label.remove();
-    }
-  });
+  waves.push({ amount: points, arrival: now + flightTime, duration: Math.min(600, points * 24) });
+  for (const { x, y, value } of awards) {
+    const label = document.createElement('span');
+    label.className = 'award';
+    label.textContent = value;
+    label.style.gridColumn = x + 1;
+    label.style.gridRow = y + 1;
+    label.style.fontSize = `${Math.min(24, w * .85 / String(value).length, h * .72)}px`;
+    const dx = target.left + target.width / 2 - rect.left - (x + .5) * w;
+    const dy = target.top + target.height / 2 - rect.top - (y + .5) * h;
+    effects.append(label);
+    label.animate([
+      { opacity: 0, transform: 'scale(.7)' },
+      { opacity: 1, transform: 'scale(1)', offset: .08 },
+      { opacity: 1, transform: 'translateY(-3px)', offset: .24, easing: 'ease-in' },
+      { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(.55)` },
+    ], { duration: flightTime, fill: 'both' }).onfinish = () => label.remove();
+  }
 }
 
 function clearPreview() {
@@ -327,7 +322,7 @@ function place(x, y) {
   clearPreview();
   renderBoard();
   fireworks(result.cleared);
-  animateScore(result.awards);
+  animateScore(result);
   if (result.won) {
     finishRound(true);
     return;

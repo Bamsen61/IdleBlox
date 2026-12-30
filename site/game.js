@@ -1,4 +1,4 @@
-export const VERSION = 12;
+export const VERSION = 13;
 export const MAX_BOARD_SIZE = 30;
 export const MAX_TRAY_SIZE = 10;
 
@@ -191,24 +191,28 @@ export class Game {
     for (let column = 0; column < width; column++) {
       if (this.board.every(row => row[column])) lines.push(this.board.map((_, y) => ({ x: column, y })));
     }
-    const awards = [{ cells: placed, value: 1 }];
+    const byCell = new Map();
+    const addPoints = ({ x, y }, value) => {
+      const key = y * width + x;
+      const award = byCell.get(key);
+      if (award) award.value += value;
+      else byCell.set(key, { x, y, value });
+    };
+    for (const cell of placed) addPoints(cell, 1);
     const cleared = [];
-    const value = 2 ** lines.length;
-    const crossings = [];
+    const lineValue = lines.length ** 3;
     for (const line of lines) {
-      for (const { x, y } of line) {
+      for (const cell of line) {
+        addPoints(cell, lineValue);
+        const { x, y } = cell;
         const color = this.board[y][x];
-        if (color) {
-          cleared.push({ x, y, color });
-          this.board[y][x] = 0;
-        } else {
-          crossings.push({ x, y });
-        }
+        if (!color) continue;
+        cleared.push({ x, y, color });
+        this.board[y][x] = 0;
       }
     }
-    if (cleared.length) awards.push({ cells: cleared, value });
-    if (crossings.length) awards.push({ cells: crossings, value });
-    const points = awards.reduce((sum, award) => sum + award.cells.length * award.value, 0);
+    const awards = [...byCell.values()];
+    const points = awards.reduce((sum, award) => sum + award.value, 0);
     this.score += points;
     this.tray[slot] = null;
     const won = this.board.every((row) => row.every((color) => color === 0));
