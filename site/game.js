@@ -1,4 +1,4 @@
-export const VERSION = 14;
+export const VERSION = 15;
 export const MAX_BOARD_SIZE = 30;
 export const MAX_TRAY_SIZE = 10;
 
@@ -96,6 +96,7 @@ export class Game {
     this.random = random;
     this.forms = uniqueForms(settings);
     this.board = Array.from({ length: settings.height }, () => Array(settings.width).fill(0));
+    this.cellPoints = this.board.map(row => row.slice());
     this.score = 0;
     this.finished = false;
     this.previous = null;
@@ -175,49 +176,68 @@ export class Game {
     }));
   }
 
+  accumulate(placed, color) {
+    const visited = new Set();
+    const queue = [];
+    const visit = (x, y) => {
+      const key = y * this.settings.width + x;
+      if (this.board[y]?.[x] !== color || visited.has(key)) return;
+      visited.add(key);
+      this.cellPoints[y][x]++;
+      queue.push({ x, y });
+    };
+    for (const { x, y } of placed) {
+      this.board[y][x] = color;
+      visit(x, y);
+    }
+    for (const { x, y } of queue) {
+      visit(x - 1, y);
+      visit(x + 1, y);
+      visit(x, y - 1);
+      visit(x, y + 1);
+    }
+  }
+
+  collectPoints() {
+    const rows = this.board.map(row => row.every(Boolean));
+    const columns = this.board[0].map((_, x) => this.board.every(row => row[x]));
+    const count = rows.filter(Boolean).length + columns.filter(Boolean).length;
+    const awards = [];
+    const cleared = [];
+    if (!count) return { awards, cleared };
+
+    const lineValue = 3 ** count;
+    this.board.forEach((row, y) => row.forEach((color, x) => {
+      if (!color) return;
+      const lines = Number(rows[y]) + Number(columns[x]);
+      let value = this.cellPoints[y][x];
+      if (lines) {
+        value *= lines * lineValue;
+        if (!this.previous.board[y][x]) value++;
+        cleared.push({ x, y, color });
+        row[x] = 0;
+      }
+      if (value) awards.push({ x, y, value });
+      this.cellPoints[y][x] = 0;
+    }));
+    return { awards, cleared };
+  }
+
   place(slot, x, y) {
     const piece = this.tray[slot];
     if (this.finished || !piece || !this.fits(piece.cells, x, y)) return null;
 
-    this.previous = structuredClone({ board: this.board, tray: this.tray, score: this.score });
+    const { board, cellPoints, tray, score } = this;
+    this.previous = structuredClone({ board, cellPoints, tray, score });
     const placed = piece.cells.map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
-    for (const { x, y } of placed) this.board[y][x] = piece.color;
-
-    const { width, refill } = this.settings;
-    const lines = [];
-    this.board.forEach((row, y) => {
-      if (row.every(Boolean)) lines.push(row.map((_, x) => ({ x, y })));
-    });
-    for (let column = 0; column < width; column++) {
-      if (this.board.every(row => row[column])) lines.push(this.board.map((_, y) => ({ x: column, y })));
-    }
-    const byCell = new Map();
-    const addPoints = ({ x, y }, value) => {
-      const key = y * width + x;
-      const award = byCell.get(key);
-      if (award) award.value += value;
-      else byCell.set(key, { x, y, value });
-    };
-    for (const cell of placed) addPoints(cell, 1);
-    const cleared = [];
-    const lineValue = 3 ** lines.length;
-    for (const line of lines) {
-      for (const cell of line) {
-        addPoints(cell, lineValue);
-        const { x, y } = cell;
-        const color = this.board[y][x];
-        if (!color) continue;
-        cleared.push({ x, y, color });
-        this.board[y][x] = 0;
-      }
-    }
-    const awards = [...byCell.values()];
+    this.accumulate(placed, piece.color);
+    const { awards, cleared } = this.collectPoints();
     const points = awards.reduce((sum, award) => sum + award.value, 0);
     this.score += points;
     this.tray[slot] = null;
     const won = this.board.every((row) => row.every((color) => color === 0));
     if (won) this.finished = true;
-    else if (refill === 'immediate') this.refillTray();
+    else if (this.settings.refill === 'immediate') this.refillTray();
     else if (this.tray.every((item) => !item)) this.deal();
     return { points, awards, cleared, won };
   }

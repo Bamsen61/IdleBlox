@@ -1,8 +1,8 @@
 # IdleBlox – prosjektbeskrivelse og driftsgrunnlag
 
-Dokumentversjon: 14
+Dokumentversjon: 15
 
-Sist kontrollert mot lokal kode: 2026-12-30
+Sist kontrollert mot lokal kode: 2026-12-31
 
 ## Instruksjoner Codex ChatGPT skal følge
 
@@ -39,11 +39,10 @@ IdleBlox er et avslappende brikkespill for én spiller. Spilleren spiller i eget
 
 ## Linjer og poeng
 
-- En gyldig plassering gir 1 poeng per kvadrat i brikken, også når plasseringen fyller en linje.
-- Spillet teller alle fulle rader og kolonner etter plasseringen, før noen ruter tømmes. Fargene påvirker ikke poengsummen.
-- Når `n` linjer tømmes i samme trekk, gir hver rute i hver linje `3^n` poeng. Én linje gir 3 poeng per rute, to gir 9 og tre gir 27. En ny rute som inngår i én av linjene gir totalt `3^n + 1` poeng.
-- Alle fulle linjer tømmes samtidig. Poeng beregnes per linje, slik at en rute i et kryss gir poeng i både raden og kolonnen. Ruten tømmes én gang.
-- På et brett på 8 × 6 gir en brikke på tre kvadrater som fyller én rad og én kolonne `3 + 8 × 9 + 6 × 9 = 129` poeng.
+- Hver ny rute starter med 1 poeng. Alle gamle ruter som henger sammen med den nye brikken via delte sider i samme farge, får +1 hver. Dette gjelder hele gruppen, også ved flere kontaktpunkter. Hjørnekontakt alene teller ikke.
+- Etter denne økningen teller spillet alle fulle rader og kolonner. Først når minst én linje er full, overføres poengene fra hele brettet til totalsummen.
+- Ved `n` fulle linjer ganges rutens opparbeidede poeng med `3^n` for hver full linje den inngår i. En gammel rute med 5 poeng gir 15 når én linje fylles. En ny rute i en full linje får i tillegg 1 plasseringspoeng én gang. Den gir 4 ved én linje og 19 i krysset mellom to fulle linjer.
+- Alle fulle linjer tømmes samtidig. De øvrige rutene gir sine opparbeidede poeng uten multiplikator og blir stående med 0 poeng. Angre gjenoppretter også poengene i hver rute.
 
 ## Seier
 
@@ -87,7 +86,7 @@ Hver oppføring vises som `Dato: Poengsum`. Datoen er avslutningsdatoen i enhete
 - Ved touch-drag er fingeren plassert 22 CSS-piksler under brikken. Plasseringsforhåndsvisningen følger den forskjøvne brikken.
 - Spilleren får en kort vibrasjon når en brikke plukkes opp og når den slippes. Når en rad eller kolonne tømmes, etterfølges slippulsen av to lengre pulser. Nettleseren må støtte vibrasjon og ha registrert brukerinteraksjon. [Vibration API-spesifikasjonen](https://www.w3.org/TR/vibration/)
 - Når linjer tømmes, vises en kort fyrverkerieffekt ved rutene som ble tømt. Poengsummen og brettet skal være lette å lese når effekten er ferdig.
-- Hver rute viser ett samlet tall for plassering og eventuelle linjepoeng. En ny rute i krysset mellom to fulle linjer viser for eksempel 19 (1 + 9 + 9). Tallene står stille over rutene i ca. 0,5 sekunder og flyter deretter opp til totalen på ca. 0,75 sekunder. Spilleren kan dra og plassere neste brikke både under animasjonen og mens totalen teller opp. Med redusert bevegelse aktivert vises ny totalsum med én gang.
+- Opparbeidede poeng vises midt i hver rute. Null vises ikke. Ved utbetaling står beløpet fra hver rute stille i ca. 0,5 sekunder og flyter deretter opp til totalen på ca. 0,75 sekunder. Spilleren kan dra og plassere neste brikke både under animasjonen og mens totalen teller opp. Med redusert bevegelse aktivert vises ny totalsum med én gang.
 
 ## PWA og appikon
 
@@ -97,7 +96,7 @@ Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rut
 
 ## Implementert løsning
 
-IdleBlox v14 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
+IdleBlox v15 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
 
 Innstillingene og toppscorelisten lagres i `localStorage` i nettleseren. Endring av innstillingene starter en ny runde. En aktiv runde ligger i minnet. Service workeren mellomlagrer appfilene for frakoblet bruk etter første vellykkede innlasting.
 

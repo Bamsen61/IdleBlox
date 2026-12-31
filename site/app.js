@@ -154,6 +154,11 @@ function updateSelection() {
 function renderBoard() {
   tiles.forEach((row, y) => row.forEach((tile, x) => {
     const color = game.board[y][x];
+    const points = game.cellPoints[y][x];
+    if (points >= 100) tile.dataset.digits = 3;
+    else delete tile.dataset.digits;
+    if (points) tile.dataset.points = points;
+    else delete tile.dataset.points;
     if (color) tile.dataset.color = color;
     else delete tile.dataset.color;
   }));
@@ -321,14 +326,14 @@ function place(x, y) {
   clearPreview();
   renderBoard();
   fireworks(result.cleared);
-  animateScore(result);
+  if (result.points) animateScore(result);
   if (result.won) {
     finishRound(true);
     return;
   }
 
   renderTray();
-  status.textContent = `Brikke plassert. ${formatScore(result.points)} poeng. Totalt ${formatScore(game.score)}.`;
+  status.textContent = !result.points ? 'Brikke plassert.' : `Brikke plassert. ${formatScore(result.points)} poeng. Totalt ${formatScore(game.score)}.`;
   if (waves.length) afterCount = checkMoves;
   else checkMoves();
 }
