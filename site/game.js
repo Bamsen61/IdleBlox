@@ -1,4 +1,4 @@
-export const VERSION = 15;
+export const VERSION = 16;
 export const MAX_BOARD_SIZE = 30;
 export const MAX_TRAY_SIZE = 10;
 
@@ -212,7 +212,7 @@ export class Game {
       const lines = Number(rows[y]) + Number(columns[x]);
       let value = this.cellPoints[y][x];
       if (lines) {
-        value *= lines * lineValue;
+        value = Math.max(1, value) * lines * lineValue;
         if (!this.previous.board[y][x]) value++;
         cleared.push({ x, y, color });
         row[x] = 0;

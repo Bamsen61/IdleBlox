@@ -1,6 +1,6 @@
 # IdleBlox – prosjektbeskrivelse og driftsgrunnlag
 
-Dokumentversjon: 15
+Dokumentversjon: 16
 
 Sist kontrollert mot lokal kode: 2026-12-31
 
@@ -41,6 +41,7 @@ IdleBlox er et avslappende brikkespill for én spiller. Spilleren spiller i eget
 
 - Hver ny rute starter med 1 poeng. Alle gamle ruter som henger sammen med den nye brikken via delte sider i samme farge, får +1 hver. Dette gjelder hele gruppen, også ved flere kontaktpunkter. Hjørnekontakt alene teller ikke.
 - Etter denne økningen teller spillet alle fulle rader og kolonner. Først når minst én linje er full, overføres poengene fra hele brettet til totalsummen.
+- Ruter med 0 poeng i fulle rader og kolonner settes til 1 før linjepoengene beregnes.
 - Ved `n` fulle linjer ganges rutens opparbeidede poeng med `3^n` for hver full linje den inngår i. En gammel rute med 5 poeng gir 15 når én linje fylles. En ny rute i en full linje får i tillegg 1 plasseringspoeng én gang. Den gir 4 ved én linje og 19 i krysset mellom to fulle linjer.
 - Alle fulle linjer tømmes samtidig. De øvrige rutene gir sine opparbeidede poeng uten multiplikator og blir stående med 0 poeng. Angre gjenoppretter også poengene i hver rute.
 
@@ -96,7 +97,7 @@ Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rut
 
 ## Implementert løsning
 
-IdleBlox v15 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
+IdleBlox v16 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
 
 Innstillingene og toppscorelisten lagres i `localStorage` i nettleseren. Endring av innstillingene starter en ny runde. En aktiv runde ligger i minnet. Service workeren mellomlagrer appfilene for frakoblet bruk etter første vellykkede innlasting.
 
