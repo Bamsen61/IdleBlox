@@ -1,8 +1,8 @@
 # IdleBlox – prosjektbeskrivelse og driftsgrunnlag
 
-Dokumentversjon: 16
+Dokumentversjon: 17
 
-Sist kontrollert mot lokal kode: 2026-12-31
+Sist kontrollert mot lokal kode: 2027-01-01
 
 ## Instruksjoner Codex ChatGPT skal følge
 
@@ -35,6 +35,7 @@ IdleBlox er et avslappende brikkespill for én spiller. Spilleren spiller i eget
 - Spilleren plukker opp en brikke fra listen og drar den til brettet. En gyldig plassering krever at alle kvadratene i brikken lander i ledige ruter innenfor brettet. Ved en ugyldig plassering går brikken tilbake til listen. Brettet og poengsummen endres først ved en gyldig plassering.
 - Hver brikke har egne hjørneknapper. Øverst til venstre roteres brikken 90 grader med klokken og nederst til høyre mot klokken. Øverst til høyre speilvendes brikken vannrett og nederst til venstre loddrett. Et trykk velger samtidig brikken. Rotasjon og speilvending kan aktiveres uavhengig av hverandre. Bare aktiverte knapper vises.
 - En gyldig plassering bruker opp brikken. Ved umiddelbar påfylling erstattes den med én ny tilfeldig brikke. Ved samlet påfylling fylles hele listen først når alle brikkene er brukt.
+- Med **Kun brikker som kan plasseres** aktivert må hver brikke ha minst én gyldig plassering med tillatt rotasjon og speilvending. Etter hvert trekk vurderes brettet etter eventuell linjetømming. Brikker som ikke lenger passer, erstattes med en gang, også ved samlet påfylling. Da venter brukte plasser til listen er tom. Hvis det er for få unike former som passer, står resten av plassene tomme.
 - **Angre** under valglisten tilbakestiller siste gyldige plassering i en aktiv runde. Brettet, inkludert tømte linjer, poengsummen og hele valglisten gjenopprettes slik de var rett før plasseringen. Spilleren kan angre ett trekk og må plassere en ny brikke før knappen kan brukes igjen.
 
 ## Linjer og poeng
@@ -54,7 +55,7 @@ Spilleren vinner når brettet blir helt tomt etter en gyldig plassering og tømm
 Etter eventuell påfylling sjekker spillet om noen av brikkene i valglisten har en gyldig plassering i en orientering som de aktive innstillingene tillater. Når ingen passer, vises en dialog med følgende valg.
 
 - **Angre** vises hvis siste plassering kan angres.
-- **Nye brikker** erstatter hele valglisten med nye tilfeldige brikker med unike former, opp til valgt antall. Spilleren beholder brettet og poengsummen. Hvis ingen av de nye brikkene passer, vises valget igjen.
+- **Nye brikker** erstatter hele valglisten med nye tilfeldige brikker med unike former, opp til valgt antall. Spilleren beholder brettet og poengsummen. Hvis ingen av de nye brikkene passer, vises valget igjen. Valget skjules når **Kun brikker som kan plasseres** er på, siden alle tillatte former da allerede er vurdert.
 - **Avslutt** avslutter runden og registrerer sluttpoengsummen i den lokale toppscorelisten.
 
 ## Innstillinger
@@ -70,6 +71,7 @@ Etter eventuell påfylling sjekker spillet om noen av brikkene i valglisten har 
 | Påfylling | Erstatt hver brikke med én gang, eller fyll hele listen når den er tom. | Erstatt hver brikke med én gang. |
 | Rotasjon | Ja eller nei. | Nei |
 | Speilvending | Ja eller nei. | Nei |
+| Kun brikker som kan plasseres | Tilby bare unike former som passer på brettet. | Av |
 | Tredoble sjansen for brikker som kan fylle en rad eller kolonne | Ja eller nei. | Nei |
 
 ## Lokal toppscore
@@ -97,7 +99,7 @@ Appikonet viser et fylt rutenett på 5 × 5. Alle 25 rutene er fargelagt, og rut
 
 ## Implementert løsning
 
-IdleBlox v16 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
+IdleBlox v17 er en statisk PWA i `site/`, uten byggetrinn eller eksterne biblioteker. Spillreglene og appversjonen ligger i `site/game.js`. Grensesnittet støtter dra og slipp med mus og touch, valg med trykk og plassering med piltaster og Enter.
 
 Innstillingene og toppscorelisten lagres i `localStorage` i nettleseren. Endring av innstillingene starter en ny runde. En aktiv runde ligger i minnet. Service workeren mellomlagrer appfilene for frakoblet bruk etter første vellykkede innlasting.
 

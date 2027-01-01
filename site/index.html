@@ -69,6 +69,7 @@
         </label>
         <label class="check"><input name="rotate" type="checkbox"> Tillat rotasjon</label>
         <label class="check"><input name="mirror" type="checkbox"> Tillat speilvending</label>
+        <label class="check wide"><input name="onlyPlaceable" type="checkbox"> Kun brikker som kan plasseres</label>
         <label class="check wide"><input name="favorLines" type="checkbox"> Tredoble sjansen for brikker som kan fylle en rad eller kolonne</label>
       </div>
       <p class="dialog-note">En ny runde starter med tomt brett og 0 poeng.</p>
@@ -88,7 +89,7 @@
 
   <dialog id="stuck-dialog" aria-labelledby="stuck-title">
     <h2 id="stuck-title">Ingen brikker passer</h2>
-    <p class="dialog-note">Trekk nye brikker og behold brettet og poengene, eller avslutt og lagre poengsummen.</p>
+    <p class="dialog-note"></p>
     <div class="dialog-actions">
       <button type="button" id="finish">Avslutt</button>
       <button type="button" id="undo-stuck" hidden>Angre</button>

@@ -47,6 +47,7 @@ function validateSettings(saved) {
     sizes: allowedSizes.length || saved.blocks === true ? allowedSizes : DEFAULTS.sizes,
     blocks: saved.blocks === true,
     favorLines: saved.favorLines === true,
+    onlyPlaceable: saved.onlyPlaceable === true,
     colors: bounded('colors', 5), count: bounded('count', MAX_TRAY_SIZE),
     refill: saved.refill === 'batch' ? 'batch' : 'immediate',
     rotate: saved.rotate === true, mirror: saved.mirror === true,
@@ -260,6 +261,10 @@ function checkMoves() {
   if (game.hasMove()) {
     if (stuckDialog.open) stuckDialog.close();
   } else if (!stuckDialog.open) {
+    byId('redeal').hidden = game.settings.onlyPlaceable;
+    stuckDialog.querySelector('.dialog-note').textContent = game.settings.onlyPlaceable
+      ? 'Ingen av de valgte brikkeformene får plass på brettet.'
+      : 'Trekk nye brikker og behold brettet og poengene, eller avslutt og lagre poengsummen.';
     stuckDialog.showModal();
   }
 }
@@ -463,6 +468,7 @@ function fillSettings() {
   sizes[0].setCustomValidity('');
   fields.blocks.checked = settings.blocks;
   fields.favorLines.checked = settings.favorLines;
+  fields.onlyPlaceable.checked = settings.onlyPlaceable;
   fields.rotate.checked = settings.rotate;
   fields.mirror.checked = settings.mirror;
 }
@@ -509,6 +515,7 @@ settingsForm.addEventListener('submit', (event) => {
     width: Number(form.get('width')), height: Number(form.get('height')), sizes: chosenSizes,
     colors: Number(form.get('colors')), count: Number(form.get('count')), refill: form.get('refill'),
     blocks, favorLines: form.has('favorLines'), rotate: form.has('rotate'), mirror: form.has('mirror'),
+    onlyPlaceable: form.has('onlyPlaceable'),
   });
   save(settingsKey, settings);
   settingsForm.closest('dialog').close();

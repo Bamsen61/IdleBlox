@@ -1,10 +1,11 @@
-export const VERSION = 16;
+export const VERSION = 17;
 export const MAX_BOARD_SIZE = 30;
 export const MAX_TRAY_SIZE = 10;
 
 export const DEFAULTS = {
   width: 11, height: 11, sizes: [2, 3, 4, 5], colors: 3, count: 3,
   refill: 'immediate', rotate: false, mirror: false, blocks: false, favorLines: false,
+  onlyPlaceable: false,
 };
 
 function normalize(cells) {
@@ -122,19 +123,21 @@ export class Game {
     });
   }
 
-  refillTray() {
+  refillTray(slots = this.tray.keys()) {
     const occupied = new Set(this.tray.filter(Boolean).map((piece) => piece.cells.join(';')));
     const gaps = this.settings.favorLines ? lineGaps(this.board) : [];
     let tickets = [];
     for (const form of this.forms) {
       if (form.variants.some((cells) => occupied.has(cells.join(';')))) continue;
+      if (this.settings.onlyPlaceable && !this.canPlace(form.variants)) continue;
       tickets.push(form);
       if (gaps.length && form.variants.some((cells) => this.canCompleteLine(cells, gaps))) {
         tickets.push(form, form);
       }
     }
     const pick = (items) => items[Math.floor(this.random() * items.length)];
-    for (let slot = 0; slot < this.tray.length && tickets.length; slot++) {
+    for (const slot of slots) {
+      if (!tickets.length) break;
       if (this.tray[slot]) continue;
       const form = pick(tickets);
       this.tray[slot] = { cells: pick(form.starts), color: 1 + Math.floor(this.random() * this.settings.colors) };
@@ -163,9 +166,9 @@ export class Game {
     return cells.every(([dx, dy]) => this.board[y + dy]?.[x + dx] === 0);
   }
 
-  hasMove() {
+  canPlace(variants) {
     const { width, height } = this.settings;
-    return this.tray.some((piece) => piece && orientations(piece.cells, this.settings).some((cells) => {
+    return variants.some((cells) => {
       const [w, h] = dimensions(cells);
       for (let y = 0; y <= height - h; y++) {
         for (let x = 0; x <= width - w; x++) {
@@ -173,7 +176,33 @@ export class Game {
         }
       }
       return false;
-    }));
+    });
+  }
+
+  canPlacePiece(piece) {
+    return this.canPlace(orientations(piece.cells, this.settings));
+  }
+
+  hasMove() {
+    return this.tray.some((piece) => piece && this.canPlacePiece(piece));
+  }
+
+  updateTray() {
+    if (!this.tray.some(Boolean)) return this.deal();
+    const replacements = [];
+    if (this.settings.onlyPlaceable) {
+      this.tray.forEach((piece, slot) => {
+        if (piece && !this.canPlacePiece(piece)) {
+          this.tray[slot] = null;
+          replacements.push(slot);
+        }
+      });
+    }
+    if (this.settings.refill === 'immediate') {
+      this.refillTray();
+    } else if (replacements.length) {
+      this.refillTray(replacements);
+    }
   }
 
   accumulate(placed, color) {
@@ -237,8 +266,7 @@ export class Game {
     this.tray[slot] = null;
     const won = this.board.every((row) => row.every((color) => color === 0));
     if (won) this.finished = true;
-    else if (this.settings.refill === 'immediate') this.refillTray();
-    else if (this.tray.every((item) => !item)) this.deal();
+    else this.updateTray();
     return { points, awards, cleared, won };
   }
 }
